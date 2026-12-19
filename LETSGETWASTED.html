@@ -905,7 +905,7 @@ async function ensureLibs(needQr) { if (!(window.peerjs || window.Peer)) await l
 const PeerCls = () => (window.peerjs && window.peerjs.Peer) || window.Peer;
 const peerOpts = () => window.__PEER_OPTS || {};
 const onlineOk = () => window.isSecureContext && /^https?:$/.test(location.protocol);
-const VERSION = 26;
+const VERSION = 27;
 let SPEC = false;                       // true = telefono spettatore (sola consultazione)
 let curView = null, curTheme = null;    // ultimo contenuto della carta e tema (per inviarli agli spettatori)
 let regPeer = null; const regUid = new Map();   // uid -> nome
@@ -1263,7 +1263,7 @@ function persist() {
   try { refreshSpotStats(); } catch {}
   if (!SPEC) pushState();
   try { if (started && S.gameId && (S.log.length || S.count)) upsertGame(false, []); } catch {}
-  store.set('save', { gameId: S.gameId, startTs: gameStart, lang: S.lang, cats: S.cats, players: S.players.map(p => p.name), used: S.used, log: S.log, count: S.count, turn: S.turn, turnIdx: S.turnIdx, total: S.total, scores: S.scores });
+  store.set('save', { upd: Date.now(), gameId: S.gameId, startTs: gameStart, lang: S.lang, cats: S.cats, players: S.players.map(p => p.name), used: S.used, log: S.log, count: S.count, turn: S.turn, turnIdx: S.turnIdx, total: S.total, scores: S.scores });
 }
 function enterGame(fresh) {
   started = true; screen('game'); hud();
@@ -1831,18 +1831,24 @@ function upsertGame(done, awards) {
 }
 /* salvataggio online (Google Apps Script): solo l'organizzatore, solo se CONFIG.syncUrl è impostato */
 const syncTimers = {};
+const syncPend = {};
 function syncPost(o) {
   if (!CONFIG.syncUrl || SPEC) return Promise.resolve();
-  return fetch(CONFIG.syncUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ pw: CONFIG.catPass, ...o }) }).catch(() => {});
+  return fetch(CONFIG.syncUrl, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ pw: CONFIG.catPass, ...o }) }).catch(() => {});
+}
+function syncSend(rec) {
+  clearTimeout(syncTimers[rec.id]); delete syncPend[rec.id];
+  let r = rec; while (JSON.stringify(r).length > 44000 && r.log && r.log.length > 1) r = { ...r, log: r.log.slice(Math.ceil(r.log.length / 2)) };
+  return syncPost({ action: 'save', rec: r });
 }
 function syncPush(rec) {
   if (!CONFIG.syncUrl || SPEC) return;
-  clearTimeout(syncTimers[rec.id]);
-  syncTimers[rec.id] = setTimeout(() => {
-    let r = rec; while (JSON.stringify(r).length > 44000 && r.log && r.log.length > 1) r = { ...r, log: r.log.slice(Math.ceil(r.log.length / 2)) };
-    syncPost({ action: 'save', rec: r });
-  }, 3000);
+  clearTimeout(syncTimers[rec.id]); syncPend[rec.id] = rec;
+  syncTimers[rec.id] = setTimeout(() => syncSend(rec), 3000);
 }
+const syncFlush = () => Object.values(syncPend).forEach(syncSend);   // alla chiusura/nascondimento della pagina il salvataggio parte subito
+document.addEventListener('visibilitychange', () => { if (document.hidden) syncFlush(); });
+addEventListener('pagehide', syncFlush);
 async function syncPull() {
   if (!CONFIG.syncUrl || SPEC) return;
   try {
@@ -1855,7 +1861,12 @@ async function syncPull() {
       const i = hist.findIndex(x => x.id === g.id);
       if (i < 0) { hist.push(g); changed = true; } else if ((g.upd || 0) > (hist[i].upd || 0)) { hist[i] = g; changed = true; }
     });
-    if (changed) { hist.sort((a, b) => (b.ts || 0) - (a.ts || 0)); store.set('history', hist.slice(0, 40)); if (!started && $('#setup').classList.contains('active')) renderSetup(); if ($('#hist').classList.contains('open') && !$('#hist').classList.contains('detail')) renderHistList(); }
+    if (changed) {
+      hist.sort((a, b) => (b.ts || 0) - (a.ts || 0)); store.set('history', hist.slice(0, 40));
+      // se l'ultima partita aggiornata (anche da un altro dispositivo) è in corso, diventa quella da riprendere
+      const last = hist.slice().sort((a, b) => (b.upd || 0) - (a.upd || 0))[0], sv = store.get('save', null);
+      if (!started && last && last.done === false && last.count > 0 && (!sv || (last.upd || 0) > (sv.upd || 0)))
+        store.set('save', { upd: last.upd, gameId: last.id, startTs: last.ts, lang: last.lang, cats: last.cats, players: last.players, used: last.used, log: last.log, count: last.count, turn: last.turn, turnIdx: last.turnIdx, total: last.total, scores: last.scores }); if (!started && $('#setup').classList.contains('active')) renderSetup(); if ($('#hist').classList.contains('open') && !$('#hist').classList.contains('detail')) renderHistList(); }
   } catch {}
 }
 function renameGame(r) {
@@ -1904,7 +1915,7 @@ $('#e-hist').onclick = () => openHist(lastRec && lastRec.id);
 
 /* ---------- storico: elenco e dettaglio ---------- */
 const fmtDate = ts => new Date(ts).toLocaleString(S.lang === 'en' ? 'en-GB' : 'it-IT', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-function openHist(openId) { renderHistList(); $('#hist').classList.add('open'); if (openId) { const r = store.get('history', []).find(x => x.id === openId); if (r) renderHistDetail(r); } }
+async function openHist(openId) { renderHistList(); $('#hist').classList.add('open'); if (CONFIG.syncUrl) { await Promise.race([syncPull(), new Promise(r => setTimeout(r, 3500))]); if (!$('#hist').classList.contains('open') || $('#hist').classList.contains('detail')) return; renderHistList(); } if (openId) { const r = store.get('history', []).find(x => x.id === openId); if (r) renderHistDetail(r); } }
 function closeHist() { $('#hist').classList.remove('open', 'detail'); }
 function renderHistList() {
   const t = T(), body = $('#h-body'), hist = store.get('history', []);
@@ -1933,7 +1944,7 @@ function renderHistDetail(r) {
   }
   if (r.log && r.log.length) { sec(t.azioni); r.log.forEach(e => body.appendChild(vrowEl(e, false))); }
   if (r.done === false && !(started && r.id === S.gameId)) {
-    const rs = document.createElement('button'); rs.className = 'btn primary big'; rs.style.cssText = 'flex:none;justify-content:center;margin-top:10px'; rs.textContent = t.hResume; rs.onclick = () => resumeFromRecord(r); body.appendChild(rs);
+    const rs = document.createElement('button'); rs.className = 'btn primary big'; rs.style.cssText = 'flex:none;justify-content:center;margin-top:10px'; rs.textContent = t.hResume; rs.onclick = async () => { await Promise.race([syncPull(), new Promise(q => setTimeout(q, 3500))]); resumeFromRecord(store.get('history', []).find(x => x.id === r.id) || r); }; body.appendChild(rs);
   }
   const rn = document.createElement('button'); rn.className = 'btn'; rn.style.cssText = 'flex:none;justify-content:center;margin-top:10px'; rn.textContent = t.hRename; rn.onclick = () => renameGame(r); body.appendChild(rn);
   const del = document.createElement('button'); del.className = 'btn'; del.style.cssText = 'flex:none;justify-content:center;margin-top:10px'; del.textContent = t.histDel;
@@ -2015,7 +2026,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 $('#start').onclick = newGame;
 const doLogout = () => { try { if (started) persist(); } catch {} try { exitFs(); } catch {} location.href = location.origin + location.pathname; };   // la partita resta salvata: con la password si riprende
 $('#s-logout').onclick = doLogout;
-$('#resume').onclick = () => { if (S.opts.fs) enterFs(); resumeGame(); };
+$('#resume').onclick = async () => { if (S.opts.fs) enterFs(); await Promise.race([syncPull(), new Promise(q => setTimeout(q, 3500))]); resumeGame(); };
 document.addEventListener('contextmenu', e => e.preventDefault());
 const joinId = new URLSearchParams(location.search).get('join');
 const savedGuest = store.get('guest', null);
