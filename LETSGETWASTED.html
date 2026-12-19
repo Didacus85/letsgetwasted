@@ -313,6 +313,7 @@ html.next #spot .nx { color: var(--gold); font-weight: 900; opacity: 1; animatio
 #join { overflow-y: auto; -webkit-overflow-scrolling: touch; }
 #specst { position: fixed; left: 50%; top: calc(8px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 45; background: rgba(0,0,0,.85); border: 1px solid rgba(255,255,255,.35); padding: 6px 14px; border-radius: 99px; font-weight: 800; font-size: 14px; display: none; }
 #specst.show { display: block; }
+html[data-spec] #e-actions, html[data-spec] #e-leave { display: block !important; }
 html[data-spec] #dock, html[data-spec] .side, html[data-spec] #actions, html[data-spec] #tmr, html[data-spec] #e-new, html[data-spec] #e-hist, html[data-spec] .plus { display: none !important; }
 @media (orientation: landscape) { html[data-spec] #game.active { grid-template-columns: minmax(0, 25%) minmax(0, 1fr); grid-template-areas: "top top" "spot stage"; } }
 body.regopen #toast { top: auto; bottom: calc(24px + env(safe-area-inset-bottom)); }
@@ -492,6 +493,7 @@ body.regopen #toast { top: auto; bottom: calc(24px + env(safe-area-inset-bottom)
     <div class="logo" style="margin:0"><h1 style="font-size:clamp(34px,11vw,56px)">LET'S GET <span>WASTED</span></h1></div>
     <h3 id="g-t" style="margin:0;font:400 28px 'Bangers',cursive;letter-spacing:.08em;color:var(--gold)"></h3>
     <p id="g-x" style="margin:0;font-weight:700;line-height:1.4"></p>
+    <div id="g-me" style="display:none;flex-direction:column;align-items:center;gap:8px"><div id="g-av" style="width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.12) center/cover;border:3px solid var(--gold);display:flex;align-items:center;justify-content:center;font:400 44px 'Bangers',cursive"></div><b id="g-nm" style="font-size:22px"></b></div>
     <button class="btn primary big" id="g-re" style="display:none"></button>
     <button class="btn sm" id="g-host"></button>
     <div id="g-pw" style="display:none;gap:8px;width:100%"><input id="g-in" type="password" autocomplete="off" style="flex:1;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.4);color:#fff;font:600 16px system-ui"><button class="btn primary" id="g-go"></button></div>
@@ -569,6 +571,8 @@ body.regopen #toast { top: auto; bottom: calc(24px + env(safe-area-inset-bottom)
     <div id="e-awards" style="display:flex;flex-direction:column;gap:10px"></div>
     <div class="panel"><h3 id="e-board"></h3><div class="list" id="e-list"></div></div>
     <button class="btn big" id="e-share"></button>
+    <button class="btn big" id="e-actions" style="display:none"></button>
+    <button class="btn big" id="e-leave" style="display:none"></button>
     <button class="btn big" id="e-hist"></button>
     <button class="btn primary big" id="e-new"></button>
   </div>
@@ -892,7 +896,7 @@ function renderSetup() {
 
   const save = store.get('save', null);
   const rb = $('#resume');
-  if (save && save.count > 0) { rb.style.display = ''; rb.textContent = `${t.resume} (${save.count}/${save.total})`; } else rb.style.display = 'none';
+  rb.style.display = 'none';   // la ripresa si fa solo dallo storico delle partite
   renderStatus();
 }
 $('#t-opts').onclick = () => { optsOpen = !optsOpen; $('#opts').classList.toggle('open', optsOpen); $('#t-opts').textContent = T().opts + (optsOpen ? '  ▾' : '  ▸'); };
@@ -905,7 +909,7 @@ async function ensureLibs(needQr) { if (!(window.peerjs || window.Peer)) await l
 const PeerCls = () => (window.peerjs && window.peerjs.Peer) || window.Peer;
 const peerOpts = () => window.__PEER_OPTS || {};
 const onlineOk = () => window.isSecureContext && /^https?:$/.test(location.protocol);
-const VERSION = 28;
+const VERSION = 29;
 let SPEC = false;                       // true = telefono spettatore (sola consultazione)
 let curView = null, curTheme = null;    // ultimo contenuto della carta e tema (per inviarli agli spettatori)
 let regPeer = null; const regUid = new Map();   // uid -> nome
@@ -980,8 +984,10 @@ function snapState() {
     cls: ['hot', 'horror', 'elite', 'jackpot'].find(c => document.body.classList.contains(c)) || '', cardKey: S.log.length + ':' + S.turn,
     spot: { name: spotName, nx: $('#spot-nx').textContent, nn: spotNext }, players: S.players.map(p => p.name), scores: S.scores, log: S.log };
 }
+let lastEndMsg = null;   // fine partita: la ricevono anche gli ospiti che si ricollegano dopo
 function sendState(conn, force) {
   if (!conn || !conn.open) return;
+  if (!started && lastEndMsg) { try { conn.send(lastEndMsg); } catch {} return; }
   try {
     const rk = rosterKey();
     if (force || conn.__rk !== rk) { conn.send({ t: 'ros', list: S.players.map(p => ({ name: p.name, photo: p.photo || '' })) }); conn.__rk = rk; }
@@ -1082,10 +1088,13 @@ function meAlert() {   // vibrazione + scritta per 5 secondi, poi dissolvenza
   meT = setTimeout(() => { mb.className = 'on fade'; root.classList.add('calm'); setTimeout(() => { if (mb.className === 'on fade') mb.className = ''; }, 1000); }, 5000);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && pendMe && SPEC && document.documentElement.classList.contains('me')) meAlert(); });
-function showEndSpec(d) {
+function showEndSpec(d, cached) {
   S.lang = d.lang === 'en' ? 'en' : 'it'; const t = T();
   const sc = {}; Object.entries(d.scores || {}).slice(0, 40).forEach(([n, x]) => { sc[String(n).slice(0, 18)] = { done: numOr0(x.done), fails: numOr0(x.fails), refusals: numOr0(x.refusals), sips: numOr0(x.sips) }; });
   S.scores = sc; S.players = (d.players || []).slice(0, 40).map(n => ({ name: String(n).slice(0, 18), row: [], photo: ROS[n] || '' })); S.count = numOr0(d.count);
+  S.log = (Array.isArray(d.log) ? d.log : []).slice(0, 400).map(e => ({ n: numOr0(e.n), cat: String(e.cat || '').slice(0, 12), title: String(e.title || '').slice(0, 40), text: String(e.text || '').slice(0, 300), actor: String(e.actor || '').slice(0, 18), kind: ['done', 'fail', 'ref'].includes(e.kind) ? e.kind : '' }));
+  { const g = store.get('guest', null); if (g && g.host) store.set('guestEnd', { host: g.host, d: { ...d, log: (d.log || []).slice(0, 400).map(e => ({ ...e, text: String(e.text || '').slice(0, 150) })) } }); }
+  $('#e-actions').textContent = t.reviewT; $('#e-actions').onclick = () => openReview(); $('#e-leave').textContent = t.leave; $('#e-leave').onclick = leaveGame;
   document.documentElement.classList.remove('me', 'next', 'calm'); wasMe = false; clearTimeout(meT); $('#mebanner').className = '';
   closeBoard(); closeReview(); document.body.className = ''; setTheme(['#7f00ff', '#e100ff']); unlockScreen();
   $('#e-title').textContent = t.end; $('#e-board').textContent = t.board2; $('#e-share').textContent = t.shareT;
@@ -1095,7 +1104,7 @@ function showEndSpec(d) {
   awards.forEach(w => { const e = document.createElement('div'); e.className = 'award'; e.innerHTML = `<span class="ic">${esc(w.ic)}</span><div style="flex:1"><b>${esc(w.title)}</b><span>${esc(w.name)} — ${esc(w.desc)}</span></div>${avatarHTML(playerByName(w.name), 'sm')}`; aw.appendChild(e); });
   const list = $('#e-list'); list.innerHTML = ''; boardRows().forEach(r => list.appendChild(r));
   $('#e-share').onclick = () => openShare(() => [boardTextOf(sortedScores('dfr'), t.shareHead), awardsText(awards)].filter(Boolean).join('\n\n'));
-  screen('end'); confettiBurst(160);
+  screen('end'); if (!cached) confettiBurst(160);
 }
 function openRename() {
   const t = T(), box = document.createElement('div'); box.className = 'list';
@@ -1106,7 +1115,7 @@ function openRename() {
   ok.onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
   box.append(inp, ok); openSheet(t.rename, box); setTimeout(() => inp.focus(), 350);
 }
-function leaveGame() { store.del('guest'); location.href = location.origin + location.pathname; }
+function leaveGame() { store.del('guest'); store.del('guestEnd'); location.href = location.origin + location.pathname; }
 function confirmLeave() {
   const t = T(), box = document.createElement('div'); box.className = 'list';
   const q = document.createElement('div'); q.className = 'row rule'; q.textContent = t.leaveQ; box.appendChild(q);
@@ -1117,6 +1126,7 @@ function confirmLeave() {
 async function startJoin(hostId) {
   SPEC = true; document.documentElement.dataset.spec = '1';
   let t = T(); screen('join');
+  { const ge = store.get('guestEnd', null); if (ge && ge.host === hostId && ge.d) showEndSpec(ge.d, true); }   // partita già finita: si rivede la schermata finale
   $('#j-t').textContent = t.joinT; $('#j-name').placeholder = t.joinName; $('#j-send').textContent = t.joinSend;
   const st = m => { $('#j-st').textContent = m; }, chip = m => { const c = $('#specst'); c.textContent = m || ''; c.classList.toggle('show', !!m); };
   let photo = '', conn = null, peer = null, ready = false, registered = false, retryT = 0, lastMsg = Date.now(), tries = 0;
@@ -1162,7 +1172,7 @@ async function startJoin(hostId) {
     if (d.t === 'ok') { registered = true; lastOk = $('#j-name').value.trim().slice(0, 18); store.set('guest', { host: hostId, name: lastOk, photo }); if (renaming) { renaming = false; toast(T().nameSaved, 1800); } st(d.spec ? t.joinSpec : t.joinWaitStart); $('#j-send').disabled = false; chip(''); }
     else if (d.t === 'err') { const m = d.code === 'dup' ? t.joinDup : t.joinBad; st(m); $('#j-send').disabled = false; if (renaming) { renaming = false; if (lastOk) $('#j-name').value = lastOk; toast(m, 2500); } }
     else if (d.t === 'ros' && Array.isArray(d.list)) { d.list.slice(0, 40).forEach(x => { if (x && typeof x.name === 'string') ROS[x.name] = (typeof x.photo === 'string' && /^data:image\/jpeg;base64,/.test(x.photo) && x.photo.length < 150000) ? x.photo : ''; }); }
-    else if (d.t === 'st') applyState(d);
+    else if (d.t === 'st') { if (d.on) store.del('guestEnd'); applyState(d); }
     else if (d.t === 'end') showEndSpec(d);
     else if (d.t === 'vd' && $('#game').classList.contains('active') && ['done', 'fail', 'ref', 'shot'].includes(d.kind)) showVerdict(d.kind, String(d.sym).slice(0, 4), String(d.label).slice(0, 40), String(d.sub).slice(0, 20));
   }
@@ -1238,7 +1248,7 @@ function newGame() {
   if (S.opts.fs) enterFs();
   Object.assign(S, { used: [], log: [], count: 0, turn: 0, turnIdx: 0, total: pool.length, phase: 0, bags: {}, current: null });
   S.scores = {}; S.players.forEach(p => S.scores[p.name] = { done: 0, fails: 0, refusals: 0, sips: 0 });
-  S.gameId = Date.now().toString(36); gameStart = Date.now();
+  S.gameId = Date.now().toString(36); gameStart = Date.now(); lastEndMsg = null;
   S.gameName = ($('#gname').value || '').trim().slice(0, 40); $('#gname').value = '';
   store.del('save'); enterGame(true);
 }
@@ -1929,7 +1939,9 @@ function endGame() {
   });
   lastRec = (S.count || S.log.length) ? saveGame(awards) : { ts: Date.now(), count: S.count, total: S.total, players: S.players.map(p => p.name), scores: JSON.parse(JSON.stringify(S.scores)), awards, log: S.log.slice() };
   const list = $('#e-list'); list.innerHTML = ''; boardRows().forEach(r => list.appendChild(r));
-  emitViewers({ t: 'end', lang: S.lang, players: S.players.map(p => p.name), scores: S.scores, count: S.count, awards: awards.map(a => ({ ic: a.ic, title: a.title, name: a.name, desc: a.desc })) });
+  lastEndMsg = { t: 'end', lang: S.lang, players: S.players.map(p => p.name), scores: S.scores, count: S.count, awards: awards.map(a => ({ ic: a.ic, title: a.title, name: a.name, desc: a.desc })),
+    log: S.log.slice(0, 400).map(e => ({ n: e.n, cat: e.cat, title: e.title, text: String(e.text || '').slice(0, 300), actor: e.actor, kind: e.kind })) };
+  emitViewers(lastEndMsg);
   store.del('save'); screen('end'); confettiBurst(220);
 }
 $('#e-new').onclick = () => { screen('setup'); renderSetup(); };
@@ -2058,7 +2070,10 @@ if (joinId) { startJoin(joinId); }
 else {   // solo l'organizzatore vede il menu iniziale: la password si chiede ogni volta che la pagina si apre
   const t = T(); document.documentElement.lang = S.lang; screen('gate');
   $('#g-t').textContent = t.gateT; $('#g-x').textContent = t.gateTxt; $('#g-host').textContent = t.gateHost; $('#g-in').placeholder = t.gatePw; $('#g-go').textContent = t.gateGo;
-  if (savedGuest && savedGuest.host) { const b = $('#g-re'); b.style.display = ''; b.textContent = t.gateRe; b.onclick = () => startJoin(savedGuest.host); }
+  if (savedGuest && savedGuest.host) {
+    const b = $('#g-re'); b.style.display = ''; b.textContent = t.gateRe; b.onclick = () => startJoin(savedGuest.host);
+    if (savedGuest.name) { $('#g-me').style.display = 'flex'; $('#g-nm').textContent = savedGuest.name; const av = $('#g-av'); if (savedGuest.photo && /^data:image\/jpeg;base64,/.test(savedGuest.photo)) av.style.backgroundImage = `url(${savedGuest.photo})`; else av.textContent = savedGuest.name.charAt(0).toUpperCase(); }
+  }
   $('#g-host').onclick = () => { $('#g-pw').style.display = 'flex'; $('#g-in').focus(); };
   const go = () => { if ($('#g-in').value.trim().toLowerCase() === CONFIG.catPass) { $('#g-in').value = ''; bootHost(); } else { toast(T().pwWrong, 1500); $('#g-in').value = ''; } };
   $('#g-go').onclick = go; $('#g-in').onkeydown = e => { if (e.key === 'Enter') go(); };
