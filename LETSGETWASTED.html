@@ -915,7 +915,7 @@ async function ensureLibs(needQr) { if (!(window.peerjs || window.Peer)) await l
 const PeerCls = () => (window.peerjs && window.peerjs.Peer) || window.Peer;
 const peerOpts = () => window.__PEER_OPTS || {};
 const onlineOk = () => window.isSecureContext && /^https?:$/.test(location.protocol);
-const VERSION = 32;
+const VERSION = 33;
 let SPEC = false;                       // true = telefono spettatore (sola consultazione)
 let curView = null, curTheme = null;    // ultimo contenuto della carta e tema (per inviarli agli spettatori)
 let regPeer = null; const regUid = new Map();   // uid -> nome
@@ -1040,7 +1040,7 @@ function renamePlayer(p, nn) {   // cambia solo il nome: punteggi, azioni, turno
   document.querySelectorAll('#cbody .nm').forEach(n => { if (n.textContent === old) n.textContent = nn; });
   if (spotName === old) { spotName = nn; $('#spot-nm').textContent = nn; }
   if (spotNext === old) { spotNext = nn; $('#spot-nx').textContent = `${T().next}: ${nn}`; }
-  store.set('players', S.players); persist(); pushState();
+  store.set('players', S.players); persist(); pushState(); renderRegList();
 }
 function handleReg(conn, d) {
   const reply = o => { try { conn.send(o); } catch {} };
@@ -1056,7 +1056,7 @@ function handleReg(conn, d) {
     if (d.nc) cur.hostEdit = false;
     if (cur.name !== name && !(cur.hostEdit && !d.nc)) { if (clash) return reply({ t: 'err', code: 'dup' }); renamePlayer(cur, name); }
     if (photo && photo !== cur.photo && (!cur.hostEdit || d.pc)) { cur.photo = photo; store.set('players', S.players); pushState(); }
-    viewers.add(conn); reply({ t: 'ok', gid: S.gameId || '', name: cur.name }); sendState(conn, true); return;
+    viewers.add(conn); renderRegList(); reply({ t: 'ok', gid: S.gameId || '', name: cur.name }); sendState(conn, true); return;
   }
   if (clash) return reply({ t: 'err', code: 'dup' });
   if (cur) { if (!(cur.hostEdit && !d.nc)) cur.name = name; if (photo && (!cur.hostEdit || d.pc)) cur.photo = photo; if (d.nc) cur.hostEdit = false; store.set('players', S.players); renderSetup(); }
