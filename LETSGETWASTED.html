@@ -476,6 +476,7 @@ body.regopen #toast { top: auto; bottom: calc(24px + env(safe-area-inset-bottom)
     </div>
 
     <button class="btn primary big" id="resume" style="display:none"></button>
+    <input id="gname" type="text" maxlength="40" autocomplete="off" style="width:100%;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.35);color:#fff;font:600 15px system-ui;box-sizing:border-box">
     <button class="btn primary big" id="start"></button>
     <button class="btn big" id="h-open"></button>
     <div class="status" id="status"></div>
@@ -634,6 +635,8 @@ const CONFIG = {
   // ATTENZIONE: la chiave è visibile a chiunque apra la pagina.
   // Da Google Cloud Console limitala a: Google Sheets API + referrer "tuonome.github.io/*"
   apiKey: 'AIzaSyAM3dcFBIVc8DCwYSrfVWj0uAAUc2Xqxdo',
+  // Salvataggio online delle partite: indirizzo dell'app web Google Apps Script (vedi google-script-partite.gs). Vuoto = solo su questo dispositivo.
+  syncUrl: '',
   holdMs: 600,          // durata pressione per pescare
   cooldownSec: 10,      // pausa tra carte (se attiva)
   timerSec: 30,         // timer sfida sulla carta
@@ -666,7 +669,7 @@ const TXT = {
     timerBtn: '⏱ Timer', timerStart: 'AVVIA', fsOn: '⛶ Schermo intero', fsOff: '⛶ Esci da schermo intero', fsOpt: 'Schermo intero',
     rulesTitle: '📜 Regole', gotIt: 'HO CAPITO',
     rules: ['🥃 Se fallisci l’azione, bevi!', '🚫 Se ti rifiuti di farla, bevi!', '🥃🥃 Ogni %N% rifiuti devi bere due shot preparati dai tuoi amici!'],
-    histT: '📚 Storico partite', histEmpty: 'Nessuna partita salvata. Le partite terminate compaiono qui.', histDel: '🗑 Elimina partita', histDelQ: 'Eliminare questa partita dallo storico?', premi: '🏆 Premi', azioni: '🗂 Azioni', nPl: 'giocatori', nCards: 'carte', back: 'Indietro', fontT: '🔠 Font size', fontSample: 'Anteprima: Giulia mima un film senza parlare.', hInt: '⏸ Interrotta', hLive: '▶ In corso', hResume: '▶ Riprendi', endQ: 'Terminare la partita?', whoT: 'A chi incrementare?', regT: '📲 Registra giocatori', regHint: 'Inquadra il QR con la fotocamera: inserisci nome e foto dal tuo telefono.', regNeed: 'Serve la versione online (https) per registrare dai telefoni.', regLoad: 'Preparazione…', regReady: 'Pronto: in attesa dei giocatori', regErr: 'Connessione non riuscita. Chiudi e riprova.', libErr: 'Impossibile caricare i componenti: controlla Internet.', regNone: 'Nessun giocatore ancora.', logout: '🔒 Logout', regPh: 'registrato', regNoPh: 'senza telefono', gateT: 'Entra in una partita', gateTxt: 'Scansiona il QR code sullo schermo principale oppure apri il link di invito che ti è stato mandato.', gateRe: '↩️ Rientra nella partita', gateHost: '🔑 Organizzatore', gatePw: 'Password', gateGo: 'Entra', joinT: 'Unisciti alla partita', joinName: 'Il tuo nome', joinPhoto: '📷 Scatta una foto', joinSend: 'INVIA', joinWait: 'Connessione in corso…', joinConn: 'Connesso ✓', joinOk: 'Registrato ✓ Puoi correggere e reinviare.', joinDup: 'Nome già usato: scegline un altro.', joinBad: 'Dati non validi.', joinFail: 'Connessione non riuscita. Riprova.', joinRetry: 'RIPROVA', ver: 'Versione', meNow: '🎯 TOCCA A TE!', rename: '✏️ Cambia nome', renameT: 'Il tuo nome', nameSaved: 'Nome aggiornato ✓', shareLink: '🔗 Condividi link', joinMsg: '🍻 Unisciti alla partita a LET\'S GET WASTED (clicca il link):', leave: '🚪 Esci dalla partita', leaveQ: 'Uscire dalla partita? Dovrai riaprire il link per rientrare.', joinWaitStart: 'Registrato ✓ Resta su questa pagina: la partita comparirà da sola.', joinSpec: 'Partita in corso: la segui come spettatore.', joinReconn: '🔌 Connessione persa: riconnessione…', specTag: '👀 Spettatore', shareT: '📤 Condividi', shareHead: '🍻 Classifica LET\'S GET WASTED', shareNative: '📤 Condividi…', shareWa: '💬 WhatsApp', shareTg: '✈️ Telegram', shareCopy: '📋 Copia negli appunti', copied: 'Copiato negli appunti ✓', reviewT: '🗂 Rivedi azioni', ordRun: '↕ Ordine: di uscita', ordPlayer: '↕ Ordine: giocatore', noneYet: 'Nessuna azione è ancora uscita.', noOne: '—', sortSips: '↕ Ordina: 🍺 bevute', sortDone: '↕ Ordina: ✓ completate', extraT: '🍺 Sorso extra', extraQ: 'Aggiungere 1 sorso extra a %N%?',
+    histT: '📚 Storico partite', histEmpty: 'Nessuna partita salvata. Le partite terminate compaiono qui.', histDel: '🗑 Elimina partita', histDelQ: 'Eliminare questa partita dallo storico?', premi: '🏆 Premi', azioni: '🗂 Azioni', nPl: 'giocatori', nCards: 'carte', back: 'Indietro', fontT: '🔠 Font size', fontSample: 'Anteprima: Giulia mima un film senza parlare.', hInt: '⏸ Interrotta', hLive: '▶ In corso', hResume: '▶ Riprendi', endQ: 'Terminare la partita?', whoT: 'A chi incrementare?', regT: '📲 Registra giocatori', regHint: 'Inquadra il QR con la fotocamera: inserisci nome e foto dal tuo telefono.', regNeed: 'Serve la versione online (https) per registrare dai telefoni.', regLoad: 'Preparazione…', regReady: 'Pronto: in attesa dei giocatori', regErr: 'Connessione non riuscita. Chiudi e riprova.', libErr: 'Impossibile caricare i componenti: controlla Internet.', regNone: 'Nessun giocatore ancora.', gnamePh: 'Nome partita (facoltativo): Capodanno, Compleanno…', hRename: '✏️ Rinomina partita', hRenameT: 'Nome partita', hSaveOk: 'Salva', logout: '🔒 Logout', regPh: 'registrato', regNoPh: 'senza telefono', gateT: 'Entra in una partita', gateTxt: 'Scansiona il QR code sullo schermo principale oppure apri il link di invito che ti è stato mandato.', gateRe: '↩️ Rientra nella partita', gateHost: '🔑 Organizzatore', gatePw: 'Password', gateGo: 'Entra', joinT: 'Unisciti alla partita', joinName: 'Il tuo nome', joinPhoto: '📷 Scatta una foto', joinSend: 'INVIA', joinWait: 'Connessione in corso…', joinConn: 'Connesso ✓', joinOk: 'Registrato ✓ Puoi correggere e reinviare.', joinDup: 'Nome già usato: scegline un altro.', joinBad: 'Dati non validi.', joinFail: 'Connessione non riuscita. Riprova.', joinRetry: 'RIPROVA', ver: 'Versione', meNow: '🎯 TOCCA A TE!', rename: '✏️ Cambia nome', renameT: 'Il tuo nome', nameSaved: 'Nome aggiornato ✓', shareLink: '🔗 Condividi link', joinMsg: '🍻 Unisciti alla partita a LET\'S GET WASTED (clicca il link):', leave: '🚪 Esci dalla partita', leaveQ: 'Uscire dalla partita? Dovrai riaprire il link per rientrare.', joinWaitStart: 'Registrato ✓ Resta su questa pagina: la partita comparirà da sola.', joinSpec: 'Partita in corso: la segui come spettatore.', joinReconn: '🔌 Connessione persa: riconnessione…', specTag: '👀 Spettatore', shareT: '📤 Condividi', shareHead: '🍻 Classifica LET\'S GET WASTED', shareNative: '📤 Condividi…', shareWa: '💬 WhatsApp', shareTg: '✈️ Telegram', shareCopy: '📋 Copia negli appunti', copied: 'Copiato negli appunti ✓', reviewT: '🗂 Rivedi azioni', ordRun: '↕ Ordine: di uscita', ordPlayer: '↕ Ordine: giocatore', noneYet: 'Nessuna azione è ancora uscita.', noOne: '—', sortSips: '↕ Ordina: 🍺 bevute', sortDone: '↕ Ordina: ✓ completate', extraT: '🍺 Sorso extra', extraQ: 'Aggiungere 1 sorso extra a %N%?',
     confirm: 'CONFERMA', cancel: 'ANNULLA', whoDrank: '🍺 Chi ha bevuto?', performer: 'esegue',
     disc: '18+ · Bevi con moderazione. Chi guida non beve. L\'acqua è tua amica.',
     timer: '⏱ ', loadErr: ''
@@ -690,7 +693,7 @@ const TXT = {
     timerBtn: '⏱ Timer', timerStart: 'START', fsOn: '⛶ Fullscreen', fsOff: '⛶ Exit fullscreen', fsOpt: 'Fullscreen',
     rulesTitle: '📜 Rules', gotIt: 'GOT IT',
     rules: ['🥃 If you fail the action, drink!', '🚫 If you refuse to do it, drink!', '🥃🥃 Every %N% refusals you must drink two shots prepared by your friends!'],
-    histT: '📚 Game history', histEmpty: 'No saved games. Finished games show up here.', histDel: '🗑 Delete game', histDelQ: 'Delete this game from history?', premi: '🏆 Awards', azioni: '🗂 Cards', nPl: 'players', nCards: 'cards', back: 'Back', fontT: '🔠 Font size', fontSample: 'Preview: Giulia mimes a movie without talking.', hInt: '⏸ Interrupted', hLive: '▶ In progress', hResume: '▶ Resume', endQ: 'End the game?', whoT: 'Who gets it?', regT: '📲 Register players', regHint: 'Scan the QR with your camera: enter your name and photo from your phone.', regNeed: 'The online version (https) is needed to register from phones.', regLoad: 'Getting ready…', regReady: 'Ready: waiting for players', regErr: 'Connection failed. Close and retry.', libErr: 'Could not load components: check your Internet.', regNone: 'No players yet.', logout: '🔒 Log out', regPh: 'registered', regNoPh: 'no phone', gateT: 'Join a game', gateTxt: 'Scan the QR code on the main screen or open the invite link you were sent.', gateRe: '↩️ Back to the game', gateHost: '🔑 Host', gatePw: 'Password', gateGo: 'Enter', joinT: 'Join the game', joinName: 'Your name', joinPhoto: '📷 Take a photo', joinSend: 'SEND', joinWait: 'Connecting…', joinConn: 'Connected ✓', joinOk: 'Registered ✓ You can edit and resend.', joinDup: 'Name already used: pick another.', joinBad: 'Invalid data.', joinFail: 'Connection failed. Try again.', joinRetry: 'RETRY', ver: 'Version', meNow: '🎯 YOUR TURN!', rename: '✏️ Change name', renameT: 'Your name', nameSaved: 'Name updated ✓', shareLink: '🔗 Share link', joinMsg: '🍻 Join the LET\'S GET WASTED game (tap the link):', leave: '🚪 Leave the game', leaveQ: 'Leave the game? You will need the link to rejoin.', joinWaitStart: 'Registered ✓ Stay on this page: the game will show up by itself.', joinSpec: 'Game in progress: you are watching as a spectator.', joinReconn: '🔌 Connection lost: reconnecting…', specTag: '👀 Spectator', shareT: '📤 Share', shareHead: '🍻 LET\'S GET WASTED leaderboard', shareNative: '📤 Share…', shareWa: '💬 WhatsApp', shareTg: '✈️ Telegram', shareCopy: '📋 Copy to clipboard', copied: 'Copied to clipboard ✓', reviewT: '🗂 Review cards', ordRun: '↕ Order: drawn', ordPlayer: '↕ Order: player', noneYet: 'No cards drawn yet.', noOne: '—', sortSips: '↕ Sort: 🍺 drinks', sortDone: '↕ Sort: ✓ completed', extraT: '🍺 Extra sip', extraQ: 'Add 1 extra sip to %N%?',
+    histT: '📚 Game history', histEmpty: 'No saved games. Finished games show up here.', histDel: '🗑 Delete game', histDelQ: 'Delete this game from history?', premi: '🏆 Awards', azioni: '🗂 Cards', nPl: 'players', nCards: 'cards', back: 'Back', fontT: '🔠 Font size', fontSample: 'Preview: Giulia mimes a movie without talking.', hInt: '⏸ Interrupted', hLive: '▶ In progress', hResume: '▶ Resume', endQ: 'End the game?', whoT: 'Who gets it?', regT: '📲 Register players', regHint: 'Scan the QR with your camera: enter your name and photo from your phone.', regNeed: 'The online version (https) is needed to register from phones.', regLoad: 'Getting ready…', regReady: 'Ready: waiting for players', regErr: 'Connection failed. Close and retry.', libErr: 'Could not load components: check your Internet.', regNone: 'No players yet.', gnamePh: 'Game name (optional): New Year, Birthday…', hRename: '✏️ Rename game', hRenameT: 'Game name', hSaveOk: 'Save', logout: '🔒 Log out', regPh: 'registered', regNoPh: 'no phone', gateT: 'Join a game', gateTxt: 'Scan the QR code on the main screen or open the invite link you were sent.', gateRe: '↩️ Back to the game', gateHost: '🔑 Host', gatePw: 'Password', gateGo: 'Enter', joinT: 'Join the game', joinName: 'Your name', joinPhoto: '📷 Take a photo', joinSend: 'SEND', joinWait: 'Connecting…', joinConn: 'Connected ✓', joinOk: 'Registered ✓ You can edit and resend.', joinDup: 'Name already used: pick another.', joinBad: 'Invalid data.', joinFail: 'Connection failed. Try again.', joinRetry: 'RETRY', ver: 'Version', meNow: '🎯 YOUR TURN!', rename: '✏️ Change name', renameT: 'Your name', nameSaved: 'Name updated ✓', shareLink: '🔗 Share link', joinMsg: '🍻 Join the LET\'S GET WASTED game (tap the link):', leave: '🚪 Leave the game', leaveQ: 'Leave the game? You will need the link to rejoin.', joinWaitStart: 'Registered ✓ Stay on this page: the game will show up by itself.', joinSpec: 'Game in progress: you are watching as a spectator.', joinReconn: '🔌 Connection lost: reconnecting…', specTag: '👀 Spectator', shareT: '📤 Share', shareHead: '🍻 LET\'S GET WASTED leaderboard', shareNative: '📤 Share…', shareWa: '💬 WhatsApp', shareTg: '✈️ Telegram', shareCopy: '📋 Copy to clipboard', copied: 'Copied to clipboard ✓', reviewT: '🗂 Review cards', ordRun: '↕ Order: drawn', ordPlayer: '↕ Order: player', noneYet: 'No cards drawn yet.', noOne: '—', sortSips: '↕ Sort: 🍺 drinks', sortDone: '↕ Sort: ✓ completed', extraT: '🍺 Extra sip', extraQ: 'Add 1 extra sip to %N%?',
     confirm: 'CONFIRM', cancel: 'CANCEL', whoDrank: '🍺 Who drank?', performer: 'performing',
     disc: '18+ · Drink responsibly. Designated drivers don\'t drink. Water is your friend.',
     timer: '⏱ ', loadErr: ''
@@ -850,7 +853,7 @@ function renderSetup() {
   const t = T(); document.documentElement.lang = S.lang;
   $('#t-tag').textContent = t.tag; $('#t-players').textContent = t.players; $('#t-modes').textContent = t.modes; $('#t-opts').textContent = t.opts + (optsOpen ? '  ▾' : '  ▸'); $('#opts').classList.toggle('open', optsOpen);
   $('#pname').placeholder = t.pph;
-  $('#s-logout').textContent = t.logout; $('#start').textContent = t.start; $('#disc').textContent = t.disc; $('#ver').textContent = t.ver + ' ' + VERSION; $('#h-open').textContent = t.histT;
+  $('#s-logout').textContent = t.logout; $('#gname').placeholder = t.gnamePh; $('#start').textContent = t.start; $('#disc').textContent = t.disc; $('#ver').textContent = t.ver + ' ' + VERSION; $('#h-open').textContent = t.histT;
   document.querySelectorAll('#lang button').forEach(b => b.classList.toggle('on', b.dataset.l === S.lang));
 
   const chips = $('#chips'); chips.innerHTML = '';
@@ -902,7 +905,7 @@ async function ensureLibs(needQr) { if (!(window.peerjs || window.Peer)) await l
 const PeerCls = () => (window.peerjs && window.peerjs.Peer) || window.Peer;
 const peerOpts = () => window.__PEER_OPTS || {};
 const onlineOk = () => window.isSecureContext && /^https?:$/.test(location.protocol);
-const VERSION = 24;
+const VERSION = 25;
 let SPEC = false;                       // true = telefono spettatore (sola consultazione)
 let curView = null, curTheme = null;    // ultimo contenuto della carta e tema (per inviarli agli spettatori)
 let regPeer = null; const regUid = new Map();   // uid -> nome
@@ -1236,6 +1239,7 @@ function newGame() {
   Object.assign(S, { used: [], log: [], count: 0, turn: 0, turnIdx: 0, total: pool.length, phase: 0, bags: {}, current: null });
   S.scores = {}; S.players.forEach(p => S.scores[p.name] = { done: 0, fails: 0, refusals: 0, sips: 0 });
   S.gameId = Date.now().toString(36); gameStart = Date.now();
+  S.gameName = ($('#gname').value || '').trim().slice(0, 40); $('#gname').value = '';
   store.del('save'); enterGame(true);
 }
 function resumeGame() {
@@ -1244,6 +1248,7 @@ function resumeGame() {
   S.lang = sv.lang; S.cats = sv.cats;
   S.players = (sv.players || []).map(p => { const n = typeof p === 'string' ? p : p.name; return known.find(k => k.name === n) || { name: n, row: [] }; });
   S.gameId = sv.gameId || Date.now().toString(36); gameStart = sv.startTs || Date.now();
+  { const hr = store.get('history', []).find(x => x.id === S.gameId); S.gameName = hr && hr.name ? hr.name : ''; }
   Object.assign(S, { used: sv.used, log: sv.log || [], count: sv.count, turn: sv.turn, turnIdx: sv.turnIdx || 0, total: sv.total, scores: normScores(sv.scores), bags: {}, current: null });
   loadContent().then(() => enterGame(false));
 }
@@ -1694,7 +1699,7 @@ function boardTextOf(entries, head) {
 const awardsText = aws => aws.length ? `🏆 ${T().premi.replace('🏆 ', '')}\n\n` + aws.map(a => `${a.ic} ${a.title}: ${String(a.name).toLocaleUpperCase()} — ${a.desc}`).join('\n') : '';
 function recordText(rec, withActions) {
   const t = T(), when = new Date(rec.ts).toLocaleString(S.lang === 'en' ? 'en-GB' : 'it-IT', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const parts = [boardTextOf(sortedScores('dfr', rec.scores, rec.players), `${t.shareHead} · ${when}`), awardsText(rec.awards)];
+  const parts = [boardTextOf(sortedScores('dfr', rec.scores, rec.players), `${rec.name ? String(rec.name).toLocaleUpperCase() + ' · ' : ''}${t.shareHead} · ${when}`), awardsText(rec.awards)];
   if (withActions && rec.log.length) parts.push(`${t.azioni}\n\n` + rec.log.map(e => `${e.n}. ${e.actor ? e.actor.toLocaleUpperCase() : t.noOne} ${ ({ done: '✅', fail: '❌', ref: '🚫' })[e.kind] || '➖'}\n${e.text}`).join('\n\n'));
   return parts.filter(Boolean).join('\n\n');
 }
@@ -1818,9 +1823,53 @@ function upsertGame(done, awards) {
     players: S.players.map(p => p.name), scores: JSON.parse(JSON.stringify(S.scores)), awards: awards || [], log: S.log.map(e => ({ ...e })),
     used: S.used.slice(), turn: S.turn, turnIdx: S.turnIdx };
   let hist = store.get('history', []); const i = hist.findIndex(x => x.id === rec.id);
+  rec.name = S.gameName != null ? S.gameName : (i >= 0 && hist[i].name) || '';
   if (i >= 0) hist[i] = rec; else hist.unshift(rec);
   store.set('history', hist.slice(0, 40));
+  syncPush(rec);
   return rec;
+}
+/* salvataggio online (Google Apps Script): solo l'organizzatore, solo se CONFIG.syncUrl è impostato */
+const syncTimers = {};
+function syncPost(o) {
+  if (!CONFIG.syncUrl || SPEC) return Promise.resolve();
+  return fetch(CONFIG.syncUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ pw: CONFIG.catPass, ...o }) }).catch(() => {});
+}
+function syncPush(rec) {
+  if (!CONFIG.syncUrl || SPEC) return;
+  clearTimeout(syncTimers[rec.id]);
+  syncTimers[rec.id] = setTimeout(() => {
+    let r = rec; while (JSON.stringify(r).length > 44000 && r.log && r.log.length > 1) r = { ...r, log: r.log.slice(Math.ceil(r.log.length / 2)) };
+    syncPost({ action: 'save', rec: r });
+  }, 3000);
+}
+async function syncPull() {
+  if (!CONFIG.syncUrl || SPEC) return;
+  try {
+    const d = await (await fetch(CONFIG.syncUrl + '?pw=' + encodeURIComponent(CONFIG.catPass))).json();
+    if (!d || !Array.isArray(d.games)) return;
+    let hist = store.get('history', []), changed = false;
+    d.games.forEach(g => {
+      if (!g || typeof g.id !== 'string' || !Array.isArray(g.players) || !g.scores || typeof g.ts !== 'number') return;
+      g.name = typeof g.name === 'string' ? g.name.slice(0, 40) : ''; g.players = g.players.slice(0, 40).map(n => String(n).slice(0, 18));
+      const i = hist.findIndex(x => x.id === g.id);
+      if (i < 0) { hist.push(g); changed = true; } else if ((g.upd || 0) > (hist[i].upd || 0)) { hist[i] = g; changed = true; }
+    });
+    if (changed) { hist.sort((a, b) => (b.ts || 0) - (a.ts || 0)); store.set('history', hist.slice(0, 40)); if (!started && $('#setup').classList.contains('active')) renderSetup(); if ($('#hist').classList.contains('open') && !$('#hist').classList.contains('detail')) renderHistList(); }
+  } catch {}
+}
+function renameGame(r) {
+  const t = T(), box = document.createElement('div'); box.className = 'list';
+  const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 40; inp.value = r.name || ''; inp.placeholder = t.gnamePh; inp.autocomplete = 'off';
+  inp.style.cssText = 'width:100%;padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.4);color:#fff;font-size:18px;box-sizing:border-box';
+  const ok = document.createElement('button'); ok.className = 'btn primary'; ok.style.justifyContent = 'center'; ok.textContent = t.hSaveOk;
+  const go = () => {
+    const nm = inp.value.trim().slice(0, 40), hist = store.get('history', []), i = hist.findIndex(x => x.id === r.id); if (i < 0) return;
+    hist[i].name = nm; hist[i].upd = Date.now(); store.set('history', hist); if (r.id === S.gameId) S.gameName = nm;
+    syncPush(hist[i]); closeSheet(); renderHistDetail(hist[i]);
+  };
+  ok.onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+  box.append(inp, ok); openSheet(t.hRenameT, box); setTimeout(() => inp.focus(), 350);
 }
 const saveGame = awards => upsertGame(true, awards);
 function resumeFromRecord(r) {
@@ -1828,7 +1877,7 @@ function resumeFromRecord(r) {
   closeHist(); if (S.opts.fs) enterFs();
   S.lang = r.lang || S.lang; if (r.cats) S.cats = r.cats;
   S.players = r.players.map(n => known.find(k => k.name === n) || { name: n, row: [] });
-  S.gameId = r.id; gameStart = r.ts;
+  S.gameId = r.id; gameStart = r.ts; S.gameName = r.name || '';
   Object.assign(S, { used: (r.used || []).slice(), log: (r.log || []).map(e => ({ ...e })), count: r.count, turn: r.turn || 0, turnIdx: r.turnIdx || 0, total: r.total, scores: normScores(JSON.parse(JSON.stringify(r.scores))), bags: {}, current: null });
   loadContent().then(() => enterGame(false));
 }
@@ -1865,13 +1914,13 @@ function renderHistList() {
     const top = sortedScores('sips', r.scores, r.players)[0];
     const b = document.createElement('button'); b.className = 'hgame';
     const stt = r.done === false ? (started && r.id === S.gameId ? t.hLive : t.hInt) : '';
-    b.innerHTML = `<span>📅 ${esc(fmtDate(r.ts))}${stt ? ' · ' + stt : ''}</span><small>${r.players.length} ${t.nPl} · ${r.count} ${t.nCards}</small><small>${esc(r.players.join(', '))}</small>${top ? `<small>🍺 ${esc(top[0])} · ${top[1].sips}</small>` : ''}`;
+    b.innerHTML = `<span>${r.name ? '🏷 <b>' + esc(r.name) + '</b> · ' : ''}📅 ${esc(fmtDate(r.ts))}${stt ? ' · ' + stt : ''}</span><small>${r.players.length} ${t.nPl} · ${r.count} ${t.nCards}</small><small>${esc(r.players.join(', '))}</small>${top ? `<small>🍺 ${esc(top[0])} · ${top[1].sips}</small>` : ''}`;
     b.onclick = () => renderHistDetail(r); body.appendChild(b);
   });
 }
 function renderHistDetail(r) {
   const t = T(), body = $('#h-body'); body.innerHTML = ''; body.scrollTop = 0;
-  $('#hist').classList.add('detail'); $('#h-title').textContent = fmtDate(r.ts) + (r.done === false ? ' ⏸' : '');
+  $('#hist').classList.add('detail'); $('#h-title').textContent = (r.name ? r.name + ' · ' : '') + fmtDate(r.ts) + (r.done === false ? ' ⏸' : '');
   const sec = txt => { const h = document.createElement('div'); h.className = 'hsec'; h.textContent = txt; body.appendChild(h); };
   sec(t.board2);
   sortedScores('sips', r.scores, r.players).forEach(([n, x]) => {
@@ -1886,6 +1935,7 @@ function renderHistDetail(r) {
   if (r.done === false && !(started && r.id === S.gameId)) {
     const rs = document.createElement('button'); rs.className = 'btn primary big'; rs.style.cssText = 'flex:none;justify-content:center;margin-top:10px'; rs.textContent = t.hResume; rs.onclick = () => resumeFromRecord(r); body.appendChild(rs);
   }
+  const rn = document.createElement('button'); rn.className = 'btn'; rn.style.cssText = 'flex:none;justify-content:center;margin-top:10px'; rn.textContent = t.hRename; rn.onclick = () => renameGame(r); body.appendChild(rn);
   const del = document.createElement('button'); del.className = 'btn'; del.style.cssText = 'flex:none;justify-content:center;margin-top:10px'; del.textContent = t.histDel;
   del.onclick = () => confirmDelHist(r); body.appendChild(del);
   $('#h-share').textContent = '📤'; $('#h-share').setAttribute('aria-label', t.shareT);
@@ -1895,7 +1945,7 @@ function confirmDelHist(r) {
   const t = T(), box = document.createElement('div'); box.className = 'list';
   const q = document.createElement('div'); q.className = 'row rule'; q.textContent = t.histDelQ; box.appendChild(q);
   const yes = document.createElement('button'); yes.className = 'btn primary'; yes.style.justifyContent = 'center'; yes.textContent = t.confirm;
-  yes.onclick = () => { store.set('history', store.get('history', []).filter(x => x.id !== r.id)); closeSheet(); renderHistList(); };
+  yes.onclick = () => { store.set('history', store.get('history', []).filter(x => x.id !== r.id)); syncPost({ action: 'del', id: r.id }); closeSheet(); renderHistList(); };
   const no = document.createElement('button'); no.className = 'btn'; no.style.justifyContent = 'center'; no.textContent = t.cancel; no.onclick = closeSheet;
   box.append(yes, no); openSheet(t.histDel, box);
 }
@@ -1969,7 +2019,7 @@ $('#resume').onclick = () => { if (S.opts.fs) enterFs(); resumeGame(); };
 document.addEventListener('contextmenu', e => e.preventDefault());
 const joinId = new URLSearchParams(location.search).get('join');
 const savedGuest = store.get('guest', null);
-const bootHost = () => { screen('setup'); renderSetup(); setHold(); loadContent(); if (store.get('hostId', null)) ensureHost(); };
+const bootHost = () => { screen('setup'); renderSetup(); setHold(); loadContent(); syncPull(); if (store.get('hostId', null)) ensureHost(); };
 if (joinId) { startJoin(joinId); }
 else {   // solo l'organizzatore vede il menu iniziale: la password si chiede ogni volta che la pagina si apre
   const t = T(); document.documentElement.lang = S.lang; screen('gate');
