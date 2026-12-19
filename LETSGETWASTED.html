@@ -297,7 +297,7 @@ html[data-qr] #qrtop { display: inline-block; }
 @media (orientation: landscape) { html[data-qr] .sideqr { display: block; width: min(72%, 9vh); margin-bottom: 6px; } html[data-qr] #qrtop { display: none; } }
 html[data-spec] #qrtop, html[data-spec] .sideqr, html[data-spec] #v-share { display: none !important; }
 #meframe { position: fixed; inset: 0; z-index: 27; pointer-events: none; display: none; border: 8px solid var(--gold); border-radius: 18px; animation: meblink 1s ease-in-out infinite; box-shadow: inset 0 0 40px rgba(255,225,77,.55); }
-#mebanner { position: fixed; left: 50%; top: calc(54px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 27; pointer-events: none; display: none; padding: 8px 22px; border-radius: 99px; background: var(--gold); color: #1a0d33; font: 400 clamp(30px, 10vw, 92px) 'Bangers', cursive; letter-spacing: .05em; white-space: nowrap; animation: mepulse 1s ease-in-out infinite; box-shadow: 0 0 26px rgba(255,225,77,.8); }
+#mebanner { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 27; pointer-events: none; display: none; padding: 4px 12px; border-radius: 99px; background: var(--gold); color: #1a0d33; font: 400 clamp(20px, 7vw, 40px) 'Bangers', cursive; letter-spacing: .04em; white-space: nowrap; animation: mepulse 1s ease-in-out infinite; box-shadow: 0 0 26px rgba(255,225,77,.8); }
 html.me #meframe { display: block; }
 #mebanner.on { display: block; }
 #mebanner.fade { animation: medissolve 1s ease-in forwards; }
@@ -905,7 +905,7 @@ async function ensureLibs(needQr) { if (!(window.peerjs || window.Peer)) await l
 const PeerCls = () => (window.peerjs && window.peerjs.Peer) || window.Peer;
 const peerOpts = () => window.__PEER_OPTS || {};
 const onlineOk = () => window.isSecureContext && /^https?:$/.test(location.protocol);
-const VERSION = 27;
+const VERSION = 28;
 let SPEC = false;                       // true = telefono spettatore (sola consultazione)
 let curView = null, curTheme = null;    // ultimo contenuto della carta e tema (per inviarli agli spettatori)
 let regPeer = null; const regUid = new Map();   // uid -> nome
@@ -1250,7 +1250,7 @@ function resumeGame() {
   S.gameId = sv.gameId || Date.now().toString(36); gameStart = sv.startTs || Date.now();
   { const hr = store.get('history', []).find(x => x.id === S.gameId); S.gameName = hr && hr.name ? hr.name : ''; }
   Object.assign(S, { used: sv.used, log: sv.log || [], count: sv.count, turn: sv.turn, turnIdx: sv.turnIdx || 0, total: sv.total, scores: normScores(sv.scores), bags: {}, current: null });
-  loadContent().then(() => enterGame(false));
+  loadContent().then(() => { enterGame(false); restorePend(sv.pend); });
 }
 function normScores(sc) {
   Object.values(sc || {}).forEach(x => {
@@ -1263,7 +1263,7 @@ function persist() {
   try { refreshSpotStats(); } catch {}
   if (!SPEC) pushState();
   try { if (started && S.gameId && (S.log.length || S.count)) upsertGame(false, []); } catch {}
-  store.set('save', { upd: Date.now(), gameId: S.gameId, startTs: gameStart, lang: S.lang, cats: S.cats, players: S.players.map(p => p.name), used: S.used, log: S.log, count: S.count, turn: S.turn, turnIdx: S.turnIdx, total: S.total, scores: S.scores });
+  store.set('save', { pend: pendInfo(), upd: Date.now(), gameId: S.gameId, startTs: gameStart, lang: S.lang, cats: S.cats, players: S.players.map(p => p.name), used: S.used, log: S.log, count: S.count, turn: S.turn, turnIdx: S.turnIdx, total: S.total, scores: S.scores });
 }
 function enterGame(fresh) {
   started = true; screen('game'); hud();
@@ -1354,7 +1354,7 @@ function draw() {
    MOSTRARE LA CARTA
    ===================================================================== */
 let timerInt = null;
-async function showCard(card) {
+async function showCard(card, restore = false) {
   busy = true; const t = T();
   const el = $('#card'); const ac = $('#actions');
   ac.classList.remove('show', 'has'); ac.querySelectorAll('.btn').forEach(b => b.classList.remove('sel'));
@@ -1365,15 +1365,23 @@ async function showCard(card) {
 
   S.current = card;
   const n = S.players.length;
-  const bagKey = card.cat === 'JACKPOT' ? 'jackpot' : 'main';
-  // carte normali: gioca chi è di turno (ordine di inserimento). Jackpot ed eventi non consumano il turno.
-  const fixed = (card.real && card.cat !== 'JACKPOT' && n) ? S.players[S.turnIdx % n] : null;
-  const { html, targets } = fillNames(card.text, bagKey, fixed);
-  card.raw = card.text; card.targets = targets; card.bagKey = bagKey; card.fixedActor = fixed; card.actor = fixed || targets[0] || null;
-  if (fixed) S.turnIdx = (S.turnIdx + 1) % n;
-  renderBack(card, html, targets);
-  card.log = { n: S.log.length + 1, cat: card.cat, title: card.title || t.cat[card.cat] || '', text: $('#cbody .txt').textContent, actor: card.actor ? card.actor.name : '', kind: '' };
-  S.log.push(card.log);
+  let html, targets;
+  if (restore) {   // ripresa di una carta rimasta in sospeso: stessa carta, stesso giocatore, nessun conteggio doppio
+    let k = 0; targets = card.targets; card.raw = card.text;
+    html = card.raw.replace(/%NOME%/g, () => `<span class="nm">${esc(targets[k] ? targets[k++].name : '')}</span>`);
+    renderBack(card, html, targets);
+    if (!card.log) { card.log = { n: S.log.length + 1, cat: card.cat, title: card.title || t.cat[card.cat] || '', text: $('#cbody .txt').textContent, actor: card.actor ? card.actor.name : '', kind: '' }; S.log.push(card.log); }
+  } else {
+    const bagKey = card.cat === 'JACKPOT' ? 'jackpot' : 'main';
+    // carte normali: gioca chi è di turno (ordine di inserimento). Jackpot ed eventi non consumano il turno.
+    const fixed = (card.real && card.cat !== 'JACKPOT' && n) ? S.players[S.turnIdx % n] : null;
+    ({ html, targets } = fillNames(card.text, bagKey, fixed));
+    card.raw = card.text; card.targets = targets; card.bagKey = bagKey; card.fixedActor = fixed; card.actor = fixed || targets[0] || null;
+    if (fixed) S.turnIdx = (S.turnIdx + 1) % n;
+    renderBack(card, html, targets);
+    card.log = { n: S.log.length + 1, cat: card.cat, title: card.title || t.cat[card.cat] || '', text: $('#cbody .txt').textContent, actor: card.actor ? card.actor.name : '', kind: '' };
+    S.log.push(card.log);
+  }
   // le carte normali richiedono un esito (Fatto/Fallito/Rifiuto) prima di poter pescare ancora
   const need = card.real && card.cat !== 'JACKPOT';
   card.result = null; locked = need; $('#dock').classList.toggle('locked', need); setHold();
@@ -1391,6 +1399,18 @@ async function showCard(card) {
   hud(); persist();
   if (need) setTimeout(() => $('#actions').classList.add('show'), 650);
   busy = false;
+}
+function pendInfo() {   // carta pescata ma senza esito: va salvata per ritrovarla alla ripresa
+  const c = S.current; if (!started || !c || !c.real || c.cat === 'JACKPOT' || c.result) return null;
+  return { id: c.id, cat: c.cat, title: c.title || '', text: c.raw || c.text, img: c.img || '', sound: c.sound || '', video: c.video || '', actor: c.fixedActor ? c.fixedActor.name : '', targets: (c.targets || []).map(x => x.name), logIdx: S.log.indexOf(c.log) };
+}
+function restorePend(p) {
+  if (!p || typeof p.text !== 'string') return;
+  const byName = n => S.players.find(x => x.name === n) || { name: n, row: [] };
+  const card = { id: p.id, cat: p.cat, title: p.title, text: p.text, img: p.img || '', sound: p.sound || '', video: p.video || '', real: true };
+  card.targets = (p.targets || []).map(byName); card.fixedActor = p.actor ? byName(p.actor) : null; card.bagKey = card.cat === 'JACKPOT' ? 'jackpot' : 'main';
+  card.actor = card.fixedActor || card.targets[0] || null; card.log = S.log[p.logIdx] || null;
+  setTimeout(() => showCard(card, true), 500);
 }
 function renderBack(card, html, targets) {
   const t = T();
@@ -1727,10 +1747,11 @@ $('#b-share').onclick = () => openShare(); $('#v-share').onclick = () => openSha
 /* rivedi azioni */
 function renderReview() {
   const t = T(), byP = S.opts.reviewSort === 'player';
-  $('#v-title').textContent = t.reviewT; $('#v-share').textContent = t.shareT;
+  $('#v-title').textContent = revFilter ? '🗂 ' + revFilter : t.reviewT; $('#v-share').textContent = t.shareT;
   $('#v-sort').textContent = byP ? t.ordPlayer : t.ordRun;
+  $('#v-sort').style.display = revFilter ? 'none' : ''; $('#v-share').style.display = revFilter ? 'none' : '';
   const list = $('#v-list'); list.innerHTML = '';
-  let rows = S.log.slice();
+  let rows = S.log.filter(e => !revFilter || e.actor === revFilter);
   if (byP) rows.sort((a, b) => (!a.actor - !b.actor) || a.actor.localeCompare(b.actor, undefined, { sensitivity: 'base' }) || a.n - b.n);
   else rows.sort((a, b) => a.n - b.n);
   if (!rows.length) { const e = document.createElement('div'); e.className = 'row rule'; e.textContent = t.noneYet; list.appendChild(e); return; }
@@ -1744,8 +1765,9 @@ function vrowEl(e, live = true) {
   r.onclick = () => r.classList.toggle('open');
   return r;
 }
-function openReview() { closeSheet(); renderReview(); $('#review').classList.add('open'); }
-function closeReview() { $('#review').classList.remove('open'); }
+let revFilter = '';
+function openReview(name) { closeSheet(); revFilter = typeof name === 'string' ? name : ''; renderReview(); $('#review').classList.add('open'); }
+function closeReview() { $('#review').classList.remove('open'); revFilter = ''; $('#v-sort').style.display = ''; $('#v-share').style.display = ''; }
 $('#v-close').onclick = closeReview;
 $('#v-sort').onclick = () => { S.opts.reviewSort = S.opts.reviewSort === 'player' ? 'run' : 'player'; store.set('opts', S.opts); renderReview(); };
 
@@ -1777,6 +1799,7 @@ function renderBoard() {
     r.innerHTML = `<span class="rk">${i + 1}</span>${avatarHTML(playerByName(n), 'sm')}<span class="bn">${esc(n)}</span><span class="bs">${x.done}</span><span class="bs">${x.fails}</span><span class="bs">${x.refusals}</span><span class="bs sp">${x.sips}</span>`;
     const plus = document.createElement('button'); plus.className = 'plus'; plus.textContent = '+'; plus.setAttribute('aria-label', '+1'); plus.onclick = () => confirmExtra(n);
     r.appendChild(plus); list.appendChild(r);
+    r.style.cursor = 'pointer'; r.onclick = e => { if (e.target.closest('.plus')) return; openReview(n); };
   });
 }
 function openBoard() { renderBoard(); $('#board').classList.add('open'); }
@@ -1821,7 +1844,7 @@ function computeAwards(entries) {
 function upsertGame(done, awards) {
   const rec = { id: S.gameId || Date.now().toString(36), ts: gameStart || Date.now(), upd: Date.now(), done, lang: S.lang, cats: S.cats, count: S.count, total: S.total,
     players: S.players.map(p => p.name), scores: JSON.parse(JSON.stringify(S.scores)), awards: awards || [], log: S.log.map(e => ({ ...e })),
-    used: S.used.slice(), turn: S.turn, turnIdx: S.turnIdx };
+    used: S.used.slice(), turn: S.turn, turnIdx: S.turnIdx, pend: pendInfo() };
   let hist = store.get('history', []); const i = hist.findIndex(x => x.id === rec.id);
   rec.name = S.gameName != null ? S.gameName : (i >= 0 && hist[i].name) || '';
   if (i >= 0) hist[i] = rec; else hist.unshift(rec);
@@ -1866,7 +1889,7 @@ async function syncPull() {
       // se l'ultima partita aggiornata (anche da un altro dispositivo) è in corso, diventa quella da riprendere
       const last = hist.slice().sort((a, b) => (b.upd || 0) - (a.upd || 0))[0], sv = store.get('save', null);
       if (!started && last && last.done === false && last.count > 0 && (!sv || (last.upd || 0) > (sv.upd || 0)))
-        store.set('save', { upd: last.upd, gameId: last.id, startTs: last.ts, lang: last.lang, cats: last.cats, players: last.players, used: last.used, log: last.log, count: last.count, turn: last.turn, turnIdx: last.turnIdx, total: last.total, scores: last.scores }); if (!started && $('#setup').classList.contains('active')) renderSetup(); if ($('#hist').classList.contains('open') && !$('#hist').classList.contains('detail')) renderHistList(); }
+        store.set('save', { upd: last.upd, gameId: last.id, startTs: last.ts, lang: last.lang, cats: last.cats, players: last.players, used: last.used, log: last.log, count: last.count, turn: last.turn, turnIdx: last.turnIdx, total: last.total, scores: last.scores, pend: last.pend || null }); if (!started && $('#setup').classList.contains('active')) renderSetup(); if ($('#hist').classList.contains('open') && !$('#hist').classList.contains('detail')) renderHistList(); }
   } catch {}
 }
 function renameGame(r) {
@@ -1890,7 +1913,7 @@ function resumeFromRecord(r) {
   S.players = r.players.map(n => known.find(k => k.name === n) || { name: n, row: [] });
   S.gameId = r.id; gameStart = r.ts; S.gameName = r.name || '';
   Object.assign(S, { used: (r.used || []).slice(), log: (r.log || []).map(e => ({ ...e })), count: r.count, turn: r.turn || 0, turnIdx: r.turnIdx || 0, total: r.total, scores: normScores(JSON.parse(JSON.stringify(r.scores))), bags: {}, current: null });
-  loadContent().then(() => enterGame(false));
+  loadContent().then(() => { enterGame(false); restorePend(r.pend); });
 }
 function endGame() {
   started = false; stopMedia(); stopTimer(); unlockScreen(); closeBoard();
