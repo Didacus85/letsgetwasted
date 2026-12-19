@@ -415,7 +415,7 @@ body.regopen #toast { top: auto; bottom: calc(24px + env(safe-area-inset-bottom)
   .side { grid-area: side; display: grid; grid-template-rows: 1fr auto 1fr; justify-items: center; padding: 10px 14px 10px 4px; }
   .side { grid-template-rows: auto 1fr auto; }
   .sidemain { display: contents; }
-  .side .actions { grid-row: 1; }
+  .side .actions { grid-row: 1; margin-top: max(0px, calc((100vh - 480px) * .16)); }
   .side .dock { grid-row: 2; align-self: center; }
   .side .sideqr { grid-row: 3; align-self: end; margin: 0; }
   .actions { flex-direction: column; width: 100%; padding: 0; gap: clamp(6px, 1.8vh, 14px); }
@@ -481,6 +481,18 @@ body.regopen #toast { top: auto; bottom: calc(24px + env(safe-area-inset-bottom)
     <div class="status" id="status"></div>
     <div class="disc" id="disc"></div>
     <div class="ver" id="ver"></div>
+  </div>
+</section>
+
+<!-- GATE (chi non e' l'organizzatore) -->
+<section id="gate" class="screen">
+  <div class="wrap" style="max-width:480px;margin:0 auto;width:100%;padding:24px 18px;display:flex;flex-direction:column;gap:16px;align-items:center;text-align:center;overflow-y:auto">
+    <div class="logo" style="margin:0"><h1 style="font-size:clamp(34px,11vw,56px)">LET'S GET <span>WASTED</span></h1></div>
+    <h3 id="g-t" style="margin:0;font:400 28px 'Bangers',cursive;letter-spacing:.08em;color:var(--gold)"></h3>
+    <p id="g-x" style="margin:0;font-weight:700;line-height:1.4"></p>
+    <button class="btn primary big" id="g-re" style="display:none"></button>
+    <button class="btn sm" id="g-host"></button>
+    <div id="g-pw" style="display:none;gap:8px;width:100%"><input id="g-in" type="password" autocomplete="off" style="flex:1;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.4);color:#fff;font:600 16px system-ui"><button class="btn primary" id="g-go"></button></div>
   </div>
 </section>
 
@@ -653,7 +665,7 @@ const TXT = {
     timerBtn: '⏱ Timer', timerStart: 'AVVIA', fsOn: '⛶ Schermo intero', fsOff: '⛶ Esci da schermo intero', fsOpt: 'Schermo intero',
     rulesTitle: '📜 Regole', gotIt: 'HO CAPITO',
     rules: ['🥃 Se fallisci l’azione, bevi!', '🚫 Se ti rifiuti di farla, bevi!', '🥃🥃 Ogni %N% rifiuti devi bere due shot preparati dai tuoi amici!'],
-    histT: '📚 Storico partite', histEmpty: 'Nessuna partita salvata. Le partite terminate compaiono qui.', histDel: '🗑 Elimina partita', histDelQ: 'Eliminare questa partita dallo storico?', premi: '🏆 Premi', azioni: '🗂 Azioni', nPl: 'giocatori', nCards: 'carte', back: 'Indietro', fontT: '🔠 Font size', fontSample: 'Anteprima: Giulia mima un film senza parlare.', hInt: '⏸ Interrotta', hLive: '▶ In corso', hResume: '▶ Riprendi', endQ: 'Terminare la partita?', whoT: 'A chi incrementare?', regT: '📲 Registra giocatori', regHint: 'Inquadra il QR con la fotocamera: inserisci nome e foto dal tuo telefono.', regNeed: 'Serve la versione online (https) per registrare dai telefoni.', regLoad: 'Preparazione…', regReady: 'Pronto: in attesa dei giocatori', regErr: 'Connessione non riuscita. Chiudi e riprova.', libErr: 'Impossibile caricare i componenti: controlla Internet.', regNone: 'Nessun giocatore ancora.', joinT: 'Unisciti alla partita', joinName: 'Il tuo nome', joinPhoto: '📷 Scatta una foto', joinSend: 'INVIA', joinWait: 'Connessione in corso…', joinConn: 'Connesso ✓', joinOk: 'Registrato ✓ Puoi correggere e reinviare.', joinDup: 'Nome già usato: scegline un altro.', joinBad: 'Dati non validi.', joinFail: 'Connessione non riuscita. Riprova.', joinRetry: 'RIPROVA', ver: 'Versione', meNow: '🎯 TOCCA A TE!', rename: '✏️ Cambia nome', renameT: 'Il tuo nome', nameSaved: 'Nome aggiornato ✓', shareLink: '🔗 Condividi link', joinMsg: '🍻 Unisciti alla partita a LET\'S GET WASTED (clicca il link):', leave: '🚪 Esci dalla partita', leaveQ: 'Uscire dalla partita? Dovrai riaprire il link per rientrare.', joinWaitStart: 'Registrato ✓ Resta su questa pagina: la partita comparirà da sola.', joinSpec: 'Partita in corso: la segui come spettatore.', joinReconn: '🔌 Connessione persa: riconnessione…', specTag: '👀 Spettatore', shareT: '📤 Condividi', shareHead: '🍻 Classifica LET\'S GET WASTED', shareNative: '📤 Condividi…', shareWa: '💬 WhatsApp', shareTg: '✈️ Telegram', shareCopy: '📋 Copia negli appunti', copied: 'Copiato negli appunti ✓', reviewT: '🗂 Rivedi azioni', ordRun: '↕ Ordine: di uscita', ordPlayer: '↕ Ordine: giocatore', noneYet: 'Nessuna azione è ancora uscita.', noOne: '—', sortSips: '↕ Ordina: 🍺 bevute', sortDone: '↕ Ordina: ✓ completate', extraT: '🍺 Sorso extra', extraQ: 'Aggiungere 1 sorso extra a %N%?',
+    histT: '📚 Storico partite', histEmpty: 'Nessuna partita salvata. Le partite terminate compaiono qui.', histDel: '🗑 Elimina partita', histDelQ: 'Eliminare questa partita dallo storico?', premi: '🏆 Premi', azioni: '🗂 Azioni', nPl: 'giocatori', nCards: 'carte', back: 'Indietro', fontT: '🔠 Font size', fontSample: 'Anteprima: Giulia mima un film senza parlare.', hInt: '⏸ Interrotta', hLive: '▶ In corso', hResume: '▶ Riprendi', endQ: 'Terminare la partita?', whoT: 'A chi incrementare?', regT: '📲 Registra giocatori', regHint: 'Inquadra il QR con la fotocamera: inserisci nome e foto dal tuo telefono.', regNeed: 'Serve la versione online (https) per registrare dai telefoni.', regLoad: 'Preparazione…', regReady: 'Pronto: in attesa dei giocatori', regErr: 'Connessione non riuscita. Chiudi e riprova.', libErr: 'Impossibile caricare i componenti: controlla Internet.', regNone: 'Nessun giocatore ancora.', regPh: 'registrato', regNoPh: 'senza telefono', gateT: 'Entra in una partita', gateTxt: 'Scansiona il QR code sullo schermo principale oppure apri il link di invito che ti è stato mandato.', gateRe: '↩️ Rientra nella partita', gateHost: '🔑 Organizzatore', gatePw: 'Password', gateGo: 'Entra', joinT: 'Unisciti alla partita', joinName: 'Il tuo nome', joinPhoto: '📷 Scatta una foto', joinSend: 'INVIA', joinWait: 'Connessione in corso…', joinConn: 'Connesso ✓', joinOk: 'Registrato ✓ Puoi correggere e reinviare.', joinDup: 'Nome già usato: scegline un altro.', joinBad: 'Dati non validi.', joinFail: 'Connessione non riuscita. Riprova.', joinRetry: 'RIPROVA', ver: 'Versione', meNow: '🎯 TOCCA A TE!', rename: '✏️ Cambia nome', renameT: 'Il tuo nome', nameSaved: 'Nome aggiornato ✓', shareLink: '🔗 Condividi link', joinMsg: '🍻 Unisciti alla partita a LET\'S GET WASTED (clicca il link):', leave: '🚪 Esci dalla partita', leaveQ: 'Uscire dalla partita? Dovrai riaprire il link per rientrare.', joinWaitStart: 'Registrato ✓ Resta su questa pagina: la partita comparirà da sola.', joinSpec: 'Partita in corso: la segui come spettatore.', joinReconn: '🔌 Connessione persa: riconnessione…', specTag: '👀 Spettatore', shareT: '📤 Condividi', shareHead: '🍻 Classifica LET\'S GET WASTED', shareNative: '📤 Condividi…', shareWa: '💬 WhatsApp', shareTg: '✈️ Telegram', shareCopy: '📋 Copia negli appunti', copied: 'Copiato negli appunti ✓', reviewT: '🗂 Rivedi azioni', ordRun: '↕ Ordine: di uscita', ordPlayer: '↕ Ordine: giocatore', noneYet: 'Nessuna azione è ancora uscita.', noOne: '—', sortSips: '↕ Ordina: 🍺 bevute', sortDone: '↕ Ordina: ✓ completate', extraT: '🍺 Sorso extra', extraQ: 'Aggiungere 1 sorso extra a %N%?',
     confirm: 'CONFERMA', cancel: 'ANNULLA', whoDrank: '🍺 Chi ha bevuto?', performer: 'esegue',
     disc: '18+ · Bevi con moderazione. Chi guida non beve. L\'acqua è tua amica.',
     timer: '⏱ ', loadErr: ''
@@ -677,7 +689,7 @@ const TXT = {
     timerBtn: '⏱ Timer', timerStart: 'START', fsOn: '⛶ Fullscreen', fsOff: '⛶ Exit fullscreen', fsOpt: 'Fullscreen',
     rulesTitle: '📜 Rules', gotIt: 'GOT IT',
     rules: ['🥃 If you fail the action, drink!', '🚫 If you refuse to do it, drink!', '🥃🥃 Every %N% refusals you must drink two shots prepared by your friends!'],
-    histT: '📚 Game history', histEmpty: 'No saved games. Finished games show up here.', histDel: '🗑 Delete game', histDelQ: 'Delete this game from history?', premi: '🏆 Awards', azioni: '🗂 Cards', nPl: 'players', nCards: 'cards', back: 'Back', fontT: '🔠 Font size', fontSample: 'Preview: Giulia mimes a movie without talking.', hInt: '⏸ Interrupted', hLive: '▶ In progress', hResume: '▶ Resume', endQ: 'End the game?', whoT: 'Who gets it?', regT: '📲 Register players', regHint: 'Scan the QR with your camera: enter your name and photo from your phone.', regNeed: 'The online version (https) is needed to register from phones.', regLoad: 'Getting ready…', regReady: 'Ready: waiting for players', regErr: 'Connection failed. Close and retry.', libErr: 'Could not load components: check your Internet.', regNone: 'No players yet.', joinT: 'Join the game', joinName: 'Your name', joinPhoto: '📷 Take a photo', joinSend: 'SEND', joinWait: 'Connecting…', joinConn: 'Connected ✓', joinOk: 'Registered ✓ You can edit and resend.', joinDup: 'Name already used: pick another.', joinBad: 'Invalid data.', joinFail: 'Connection failed. Try again.', joinRetry: 'RETRY', ver: 'Version', meNow: '🎯 YOUR TURN!', rename: '✏️ Change name', renameT: 'Your name', nameSaved: 'Name updated ✓', shareLink: '🔗 Share link', joinMsg: '🍻 Join the LET\'S GET WASTED game (tap the link):', leave: '🚪 Leave the game', leaveQ: 'Leave the game? You will need the link to rejoin.', joinWaitStart: 'Registered ✓ Stay on this page: the game will show up by itself.', joinSpec: 'Game in progress: you are watching as a spectator.', joinReconn: '🔌 Connection lost: reconnecting…', specTag: '👀 Spectator', shareT: '📤 Share', shareHead: '🍻 LET\'S GET WASTED leaderboard', shareNative: '📤 Share…', shareWa: '💬 WhatsApp', shareTg: '✈️ Telegram', shareCopy: '📋 Copy to clipboard', copied: 'Copied to clipboard ✓', reviewT: '🗂 Review cards', ordRun: '↕ Order: drawn', ordPlayer: '↕ Order: player', noneYet: 'No cards drawn yet.', noOne: '—', sortSips: '↕ Sort: 🍺 drinks', sortDone: '↕ Sort: ✓ completed', extraT: '🍺 Extra sip', extraQ: 'Add 1 extra sip to %N%?',
+    histT: '📚 Game history', histEmpty: 'No saved games. Finished games show up here.', histDel: '🗑 Delete game', histDelQ: 'Delete this game from history?', premi: '🏆 Awards', azioni: '🗂 Cards', nPl: 'players', nCards: 'cards', back: 'Back', fontT: '🔠 Font size', fontSample: 'Preview: Giulia mimes a movie without talking.', hInt: '⏸ Interrupted', hLive: '▶ In progress', hResume: '▶ Resume', endQ: 'End the game?', whoT: 'Who gets it?', regT: '📲 Register players', regHint: 'Scan the QR with your camera: enter your name and photo from your phone.', regNeed: 'The online version (https) is needed to register from phones.', regLoad: 'Getting ready…', regReady: 'Ready: waiting for players', regErr: 'Connection failed. Close and retry.', libErr: 'Could not load components: check your Internet.', regNone: 'No players yet.', regPh: 'registered', regNoPh: 'no phone', gateT: 'Join a game', gateTxt: 'Scan the QR code on the main screen or open the invite link you were sent.', gateRe: '↩️ Back to the game', gateHost: '🔑 Host', gatePw: 'Password', gateGo: 'Enter', joinT: 'Join the game', joinName: 'Your name', joinPhoto: '📷 Take a photo', joinSend: 'SEND', joinWait: 'Connecting…', joinConn: 'Connected ✓', joinOk: 'Registered ✓ You can edit and resend.', joinDup: 'Name already used: pick another.', joinBad: 'Invalid data.', joinFail: 'Connection failed. Try again.', joinRetry: 'RETRY', ver: 'Version', meNow: '🎯 YOUR TURN!', rename: '✏️ Change name', renameT: 'Your name', nameSaved: 'Name updated ✓', shareLink: '🔗 Share link', joinMsg: '🍻 Join the LET\'S GET WASTED game (tap the link):', leave: '🚪 Leave the game', leaveQ: 'Leave the game? You will need the link to rejoin.', joinWaitStart: 'Registered ✓ Stay on this page: the game will show up by itself.', joinSpec: 'Game in progress: you are watching as a spectator.', joinReconn: '🔌 Connection lost: reconnecting…', specTag: '👀 Spectator', shareT: '📤 Share', shareHead: '🍻 LET\'S GET WASTED leaderboard', shareNative: '📤 Share…', shareWa: '💬 WhatsApp', shareTg: '✈️ Telegram', shareCopy: '📋 Copy to clipboard', copied: 'Copied to clipboard ✓', reviewT: '🗂 Review cards', ordRun: '↕ Order: drawn', ordPlayer: '↕ Order: player', noneYet: 'No cards drawn yet.', noOne: '—', sortSips: '↕ Sort: 🍺 drinks', sortDone: '↕ Sort: ✓ completed', extraT: '🍺 Extra sip', extraQ: 'Add 1 extra sip to %N%?',
     confirm: 'CONFIRM', cancel: 'CANCEL', whoDrank: '🍺 Who drank?', performer: 'performing',
     disc: '18+ · Drink responsibly. Designated drivers don\'t drink. Water is your friend.',
     timer: '⏱ ', loadErr: ''
@@ -889,16 +901,15 @@ async function ensureLibs(needQr) { if (!(window.peerjs || window.Peer)) await l
 const PeerCls = () => (window.peerjs && window.peerjs.Peer) || window.Peer;
 const peerOpts = () => window.__PEER_OPTS || {};
 const onlineOk = () => window.isSecureContext && /^https?:$/.test(location.protocol);
-const VERSION = 21;
+const VERSION = 22;
 let SPEC = false;                       // true = telefono spettatore (sola consultazione)
 let curView = null, curTheme = null;    // ultimo contenuto della carta e tema (per inviarli agli spettatori)
 let regPeer = null; const regUid = new Map();   // uid -> nome
 const viewers = new Set();              // connessioni degli spettatori registrati
 function renderRegList() {
   const t = T(), l = $('#reg-list'); l.innerHTML = '';
-  const names = S.players.filter(p => p.uid).map(p => p.name);
-  if (!names.length) { const e = document.createElement('div'); e.className = 'row rule'; e.textContent = t.regNone; l.appendChild(e); return; }
-  names.forEach(n => { const r = document.createElement('div'); r.className = 'row'; r.innerHTML = avatarHTML(playerByName(n), 'sm') + `<span class="n" style="flex:1">${esc(n)}</span><span>✓</span>`; l.appendChild(r); });
+  if (!S.players.length) { const e = document.createElement('div'); e.className = 'row rule'; e.textContent = t.regNone; l.appendChild(e); return; }
+  S.players.forEach(p => { const r = document.createElement('div'); r.className = 'row'; r.innerHTML = avatarHTML(p, 'sm') + `<span class="n" style="flex:1">${esc(p.name)}</span><span style="opacity:.8;font-size:.85em">${p.uid ? '📱 ' + esc(t.regPh) : esc(t.regNoPh)}</span>`; l.appendChild(r); });
 }
 async function openReg() {
   const t = T();
@@ -1949,8 +1960,16 @@ $('#resume').onclick = () => { if (S.opts.fs) enterFs(); resumeGame(); };
 document.addEventListener('contextmenu', e => e.preventDefault());
 const joinId = new URLSearchParams(location.search).get('join');
 const savedGuest = store.get('guest', null);
+const isHost = !!(store.get('hostOk', false) || store.get('hostId', null) || (store.get('players', []) || []).length || store.get('save', null));
 if (joinId) { startJoin(joinId); }
-else if (savedGuest && savedGuest.host && onlineOk()) { startJoin(savedGuest.host); }   // telefono già entrato in una partita: si ricollega da solo
+else if (!isHost) {   // solo l'organizzatore vede il menu iniziale
+  const t = T(); document.documentElement.lang = S.lang; screen('gate');
+  $('#g-t').textContent = t.gateT; $('#g-x').textContent = t.gateTxt; $('#g-host').textContent = t.gateHost; $('#g-in').placeholder = t.gatePw; $('#g-go').textContent = t.gateGo;
+  if (savedGuest && savedGuest.host) { const b = $('#g-re'); b.style.display = ''; b.textContent = t.gateRe; b.onclick = () => startJoin(savedGuest.host); }
+  $('#g-host').onclick = () => { $('#g-pw').style.display = 'flex'; $('#g-in').focus(); };
+  const go = () => { if ($('#g-in').value.trim().toLowerCase() === CONFIG.catPass) { store.set('hostOk', true); location.reload(); } else { toast(T().pwWrong, 1500); $('#g-in').value = ''; } };
+  $('#g-go').onclick = go; $('#g-in').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
 else { renderSetup(); setHold(); loadContent(); if (store.get('hostId', null)) ensureHost(); }
 </script>
 </body>
