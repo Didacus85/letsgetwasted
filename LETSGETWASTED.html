@@ -297,7 +297,7 @@ html[data-qr] #qrtop { display: inline-block; }
 @media (orientation: landscape) { html[data-qr] .sideqr { display: block; width: min(72%, 9vh); margin-bottom: 6px; } html[data-qr] #qrtop { display: none; } }
 html[data-spec] #qrtop, html[data-spec] .sideqr, html[data-spec] #v-share { display: none !important; }
 #meframe { position: fixed; inset: 0; z-index: 27; pointer-events: none; display: none; border: 8px solid var(--gold); border-radius: 18px; animation: meblink 1s ease-in-out infinite; box-shadow: inset 0 0 40px rgba(255,225,77,.55); }
-#mebanner { position: fixed; left: 50%; top: calc(6px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 27; pointer-events: none; display: none; padding: 8px 22px; border-radius: 99px; background: var(--gold); color: #1a0d33; font: 400 clamp(25px, 6.9vw, 46px) 'Bangers', cursive; letter-spacing: .08em; white-space: nowrap; animation: mepulse 1s ease-in-out infinite; box-shadow: 0 0 26px rgba(255,225,77,.8); }
+#mebanner { position: fixed; left: 50%; top: calc(54px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 27; pointer-events: none; display: none; padding: 8px 22px; border-radius: 99px; background: var(--gold); color: #1a0d33; font: 400 clamp(30px, 10vw, 92px) 'Bangers', cursive; letter-spacing: .05em; white-space: nowrap; animation: mepulse 1s ease-in-out infinite; box-shadow: 0 0 26px rgba(255,225,77,.8); }
 html.me #meframe { display: block; }
 #mebanner.on { display: block; }
 #mebanner.fade { animation: medissolve 1s ease-in forwards; }
@@ -309,7 +309,7 @@ html.next #spot .nx { color: var(--gold); font-weight: 900; opacity: 1; animatio
 @keyframes meblink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
 @keyframes mepulse { 0%, 100% { transform: translateX(var(--mx, 0)) scale(1); } 50% { transform: translateX(var(--mx, 0)) scale(1.04); } }
 #mebanner { --mx: -50%; }
-@media (orientation: landscape) { #mebanner { top: calc(6px + env(safe-area-inset-top)); font-size: clamp(18px, 5.3vh, 35px); padding: 4px 16px; } }
+@media (orientation: landscape) { #mebanner { top: calc(6px + env(safe-area-inset-top)); font-size: clamp(36px, 10.6vh, 70px); padding: 4px 18px; } }
 #join { overflow-y: auto; -webkit-overflow-scrolling: touch; }
 #specst { position: fixed; left: 50%; top: calc(8px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 45; background: rgba(0,0,0,.85); border: 1px solid rgba(255,255,255,.35); padding: 6px 14px; border-radius: 99px; font-weight: 800; font-size: 14px; display: none; }
 #specst.show { display: block; }
@@ -901,7 +901,7 @@ async function ensureLibs(needQr) { if (!(window.peerjs || window.Peer)) await l
 const PeerCls = () => (window.peerjs && window.peerjs.Peer) || window.Peer;
 const peerOpts = () => window.__PEER_OPTS || {};
 const onlineOk = () => window.isSecureContext && /^https?:$/.test(location.protocol);
-const VERSION = 22;
+const VERSION = 23;
 let SPEC = false;                       // true = telefono spettatore (sola consultazione)
 let curView = null, curTheme = null;    // ultimo contenuto della carta e tema (per inviarli agli spettatori)
 let regPeer = null; const regUid = new Map();   // uid -> nome
@@ -1426,7 +1426,8 @@ function openLightbox(src) { const l = $('#lightbox'); l.querySelector('img').sr
 $('#lightbox').onclick = () => $('#lightbox').style.display = 'none';
 /* un tocco sulla carta: espande il testo a schermo intero, un altro tocco lo riduce (le immagini si ingrandiscono da sole) */
 $('#card').addEventListener('click', e => {
-  if (SPEC || !$('#card').classList.contains('flipped') || e.target.closest('.media')) return;
+  if (SPEC) { enterFs(); return; }   // ospite: un tocco porta tutta l'app a schermo intero, il riquadro non si ingrandisce
+  if (!$('#card').classList.contains('flipped') || e.target.closest('.media')) return;
   document.body.classList.toggle('xl');
 });
 
@@ -1960,17 +1961,16 @@ $('#resume').onclick = () => { if (S.opts.fs) enterFs(); resumeGame(); };
 document.addEventListener('contextmenu', e => e.preventDefault());
 const joinId = new URLSearchParams(location.search).get('join');
 const savedGuest = store.get('guest', null);
-const isHost = !!(store.get('hostOk', false) || store.get('hostId', null) || (store.get('players', []) || []).length || store.get('save', null));
+const bootHost = () => { screen('setup'); renderSetup(); setHold(); loadContent(); if (store.get('hostId', null)) ensureHost(); };
 if (joinId) { startJoin(joinId); }
-else if (!isHost) {   // solo l'organizzatore vede il menu iniziale
+else {   // solo l'organizzatore vede il menu iniziale: la password si chiede ogni volta che la pagina si apre
   const t = T(); document.documentElement.lang = S.lang; screen('gate');
   $('#g-t').textContent = t.gateT; $('#g-x').textContent = t.gateTxt; $('#g-host').textContent = t.gateHost; $('#g-in').placeholder = t.gatePw; $('#g-go').textContent = t.gateGo;
   if (savedGuest && savedGuest.host) { const b = $('#g-re'); b.style.display = ''; b.textContent = t.gateRe; b.onclick = () => startJoin(savedGuest.host); }
   $('#g-host').onclick = () => { $('#g-pw').style.display = 'flex'; $('#g-in').focus(); };
-  const go = () => { if ($('#g-in').value.trim().toLowerCase() === CONFIG.catPass) { store.set('hostOk', true); location.reload(); } else { toast(T().pwWrong, 1500); $('#g-in').value = ''; } };
+  const go = () => { if ($('#g-in').value.trim().toLowerCase() === CONFIG.catPass) { $('#g-in').value = ''; bootHost(); } else { toast(T().pwWrong, 1500); $('#g-in').value = ''; } };
   $('#g-go').onclick = go; $('#g-in').onkeydown = e => { if (e.key === 'Enter') go(); };
 }
-else { renderSetup(); setHold(); loadContent(); if (store.get('hostId', null)) ensureHost(); }
 </script>
 </body>
 </html>
