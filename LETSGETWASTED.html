@@ -636,7 +636,7 @@ const CONFIG = {
   // Da Google Cloud Console limitala a: Google Sheets API + referrer "tuonome.github.io/*"
   apiKey: 'AIzaSyAM3dcFBIVc8DCwYSrfVWj0uAAUc2Xqxdo',
   // Salvataggio online delle partite: indirizzo dell'app web Google Apps Script (vedi google-script-partite.gs). Vuoto = solo su questo dispositivo.
-  syncUrl: '',
+  syncUrl: 'https://script.google.com/macros/s/AKfycbzYtvzlAOGW_Lokzd6kiWlGcDlFdiBNYXgQqNrM-HmXT3Ly0VIcQam-IWzA8vB8gvja/exec',
   holdMs: 600,          // durata pressione per pescare
   cooldownSec: 10,      // pausa tra carte (se attiva)
   timerSec: 30,         // timer sfida sulla carta
@@ -905,7 +905,7 @@ async function ensureLibs(needQr) { if (!(window.peerjs || window.Peer)) await l
 const PeerCls = () => (window.peerjs && window.peerjs.Peer) || window.Peer;
 const peerOpts = () => window.__PEER_OPTS || {};
 const onlineOk = () => window.isSecureContext && /^https?:$/.test(location.protocol);
-const VERSION = 25;
+const VERSION = 26;
 let SPEC = false;                       // true = telefono spettatore (sola consultazione)
 let curView = null, curTheme = null;    // ultimo contenuto della carta e tema (per inviarli agli spettatori)
 let regPeer = null; const regUid = new Map();   // uid -> nome
