@@ -915,7 +915,7 @@ async function ensureLibs(needQr) { if (!(window.peerjs || window.Peer)) await l
 const PeerCls = () => (window.peerjs && window.peerjs.Peer) || window.Peer;
 const peerOpts = () => window.__PEER_OPTS || {};
 const onlineOk = () => window.isSecureContext && /^https?:$/.test(location.protocol);
-const VERSION = 31;
+const VERSION = 32;
 let SPEC = false;                       // true = telefono spettatore (sola consultazione)
 let curView = null, curTheme = null;    // ultimo contenuto della carta e tema (per inviarli agli spettatori)
 let regPeer = null; const regUid = new Map();   // uid -> nome
@@ -1049,7 +1049,7 @@ function handleReg(conn, d) {
   const photo = typeof d.photo === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(d.photo) && d.photo.length < 150000 ? d.photo : '';
   if (!name) return reply({ t: 'err', code: 'bad' });
   let cur = S.players.find(p => p.uid === d.uid);   // il codice del telefono identifica il giocatore, il nome può cambiare
-  if (!cur && d.re) { const ex = S.players.find(p => !p.uid && p.name.toLowerCase() === name.toLowerCase()); if (ex) { ex.uid = d.uid; cur = ex; store.set('players', S.players); } }
+  if (!cur) { const ex = S.players.find(p => !p.uid && p.name.toLowerCase() === name.toLowerCase()); if (ex) { ex.uid = d.uid; cur = ex; store.set('players', S.players); } }
   const clash = S.players.some(p => p !== cur && p.name.toLowerCase() === name.toLowerCase());
   if (started) {   // partita in corso
     if (!cur) { viewers.add(conn); reply({ t: 'ok', spec: true, gid: S.gameId || '' }); sendState(conn, true); return; }   // nuovo arrivato: solo spettatore
