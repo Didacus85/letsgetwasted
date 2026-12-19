@@ -231,6 +231,7 @@ body.jackpot .badge { animation: glow 1s ease-in-out infinite alternate; }
 .spot.pop { animation: spotpop .55s cubic-bezier(.3, 1.5, .5, 1); }
 @keyframes spotpop { 0% { transform: scale(.85); opacity: .2; } 100% { transform: scale(1); opacity: 1; } }
 .side { display: flex; flex-direction: column; align-items: center; width: 100%; }
+.sidemain { display: flex; flex-direction: column; align-items: center; width: 100%; }
 
 /* ---------- esito, dock, timer, carta espansa ---------- */
 .dock { transition: opacity .3s, transform .3s; }
@@ -297,7 +298,12 @@ html[data-qr] #qrtop { display: inline-block; }
 html[data-spec] #qrtop, html[data-spec] .sideqr { display: none !important; }
 #meframe { position: fixed; inset: 0; z-index: 27; pointer-events: none; display: none; border: 8px solid var(--gold); border-radius: 18px; animation: meblink 1s ease-in-out infinite; box-shadow: inset 0 0 40px rgba(255,225,77,.55); }
 #mebanner { position: fixed; left: 50%; top: calc(152px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 27; pointer-events: none; display: none; padding: 8px 22px; border-radius: 99px; background: var(--gold); color: #1a0d33; font: 400 clamp(22px, 6vw, 40px) 'Bangers', cursive; letter-spacing: .08em; white-space: nowrap; animation: mepulse 1s ease-in-out infinite; box-shadow: 0 0 26px rgba(255,225,77,.8); }
-html.me #meframe, html.me #mebanner { display: block; }
+html.me #meframe { display: block; }
+#mebanner.on { display: block; }
+#mebanner.fade { animation: medissolve 1s ease-in forwards; }
+@keyframes medissolve { 0% { opacity: 1; filter: blur(0); transform: translateX(-50%) scale(1); } 100% { opacity: 0; filter: blur(16px); transform: translateX(-50%) scale(1.35); letter-spacing: .3em; } }
+html.calm #meframe { animation: none; opacity: .6; border-width: 4px; }
+html.calm #spot { animation: none !important; }
 html.me #spot { border-color: var(--gold); box-shadow: 0 0 26px rgba(255,225,77,.75); animation: mepulse 1s ease-in-out infinite; }
 html.next #spot .nx { color: var(--gold); font-weight: 900; opacity: 1; animation: mepulse 1.2s ease-in-out infinite; transform-origin: right center; }
 @keyframes meblink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
@@ -406,7 +412,9 @@ body.regopen #toast { top: auto; bottom: calc(24px + env(safe-area-inset-bottom)
   .timerchip { font-size: clamp(16px, 4.4vh, 34px); padding: 6px 18px; }
   .face.front .q { font-size: min(52vh, 30vw); }
 
-  .side { grid-area: side; justify-content: center; gap: clamp(8px, 2.4vh, 22px); padding: 10px 14px 10px 4px; }
+  .side { grid-area: side; display: grid; grid-template-rows: 1fr auto 1fr; justify-items: center; padding: 10px 14px 10px 4px; }
+  .sidemain { grid-row: 2; gap: clamp(8px, 2.4vh, 22px); }
+  .side .sideqr { grid-row: 3; align-self: center; margin: 0; }
   .actions { flex-direction: column; width: 100%; padding: 0; gap: clamp(6px, 1.8vh, 14px); }
   .actions .btn { font-size: clamp(13px, 3.6vh, 28px); padding: clamp(8px, 2.4vh, 18px) 4px; }
   .dock { padding: 0; }
@@ -481,6 +489,7 @@ body.regopen #toast { top: auto; bottom: calc(24px + env(safe-area-inset-bottom)
     <button class="btn camb" id="j-photo" style="width:150px;height:150px;border-radius:50%;font-size:46px" aria-label="photo">📷</button>
     <input id="j-name" type="text" maxlength="18" autocomplete="off" autocapitalize="words" style="width:100%;padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.4);color:#fff;font-size:18px;text-align:center">
     <button class="btn primary big" id="j-send" disabled></button>
+    <button class="btn" id="j-share"></button>
     <button class="btn sm" id="j-leave"></button>
     <div id="j-st" style="font-weight:700;min-height:24px"></div>
     <input type="file" id="j-cam" accept="image/*" capture="user" hidden>
@@ -517,6 +526,7 @@ body.regopen #toast { top: auto; bottom: calc(24px + env(safe-area-inset-bottom)
   </div>
 
   <div class="side">
+  <div class="sidemain">
   <div class="actions" id="actions">
     <button class="btn ok" id="b-ok"></button>
     <button class="btn ko" id="b-ko"></button>
@@ -528,6 +538,7 @@ body.regopen #toast { top: auto; bottom: calc(24px + env(safe-area-inset-bottom)
       <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="6"/><circle id="ring" cx="50" cy="50" r="46" fill="none" stroke="#ffe14d" stroke-width="6" stroke-linecap="round"/></svg>
       <div class="core" id="holdtxt"></div>
     </button>
+  </div>
   </div>
   <button class="sideqr" id="sideqr" aria-label="qr"></button>
   </div>
@@ -639,7 +650,7 @@ const TXT = {
     timerBtn: '⏱ Timer', timerStart: 'AVVIA', fsOn: '⛶ Schermo intero', fsOff: '⛶ Esci da schermo intero', fsOpt: 'Schermo intero',
     rulesTitle: '📜 Regole', gotIt: 'HO CAPITO',
     rules: ['🥃 Se fallisci l’azione, bevi!', '🚫 Se ti rifiuti di farla, bevi!', '🥃🥃 Ogni %N% rifiuti devi bere due shot preparati dai tuoi amici!'],
-    histT: '📚 Storico partite', histEmpty: 'Nessuna partita salvata. Le partite terminate compaiono qui.', histDel: '🗑 Elimina partita', histDelQ: 'Eliminare questa partita dallo storico?', premi: '🏆 Premi', azioni: '🗂 Azioni', nPl: 'giocatori', nCards: 'carte', back: 'Indietro', fontT: '🔠 Font size', fontSample: 'Anteprima: Giulia mima un film senza parlare.', hInt: '⏸ Interrotta', hLive: '▶ In corso', hResume: '▶ Riprendi', endQ: 'Terminare la partita?', whoT: 'A chi incrementare?', regT: '📲 Registra giocatori', regHint: 'Inquadra il QR con la fotocamera: inserisci nome e foto dal tuo telefono.', regNeed: 'Serve la versione online (https) per registrare dai telefoni.', regLoad: 'Preparazione…', regReady: 'Pronto: in attesa dei giocatori', regErr: 'Connessione non riuscita. Chiudi e riprova.', libErr: 'Impossibile caricare i componenti: controlla Internet.', regNone: 'Nessun giocatore ancora.', joinT: 'Unisciti alla partita', joinName: 'Il tuo nome', joinPhoto: '📷 Scatta una foto', joinSend: 'INVIA', joinWait: 'Connessione in corso…', joinConn: 'Connesso ✓', joinOk: 'Registrato ✓ Puoi correggere e reinviare.', joinDup: 'Nome già usato: scegline un altro.', joinBad: 'Dati non validi.', joinFail: 'Connessione non riuscita. Riprova.', joinRetry: 'RIPROVA', ver: 'Versione', meNow: '🎯 TOCCA A TE!', shareLink: '🔗 Condividi link', joinMsg: '🍻 Unisciti alla partita a LET\'S GET WASTED (clicca il link):', leave: '🚪 Esci dalla partita', leaveQ: 'Uscire dalla partita? Dovrai riaprire il link per rientrare.', joinWaitStart: 'Registrato ✓ Resta su questa pagina: la partita comparirà da sola.', joinSpec: 'Partita in corso: la segui come spettatore.', joinReconn: '🔌 Connessione persa: riconnessione…', specTag: '👀 Spettatore', shareT: '📤 Condividi', shareHead: '🍻 Classifica LET\'S GET WASTED', shareNative: '📤 Condividi…', shareWa: '💬 WhatsApp', shareTg: '✈️ Telegram', shareCopy: '📋 Copia negli appunti', copied: 'Copiato negli appunti ✓', reviewT: '🗂 Rivedi azioni', ordRun: '↕ Ordine: di uscita', ordPlayer: '↕ Ordine: giocatore', noneYet: 'Nessuna azione è ancora uscita.', noOne: '—', sortSips: '↕ Ordina: 🍺 bevute', sortDone: '↕ Ordina: ✓ completate', extraT: '🍺 Sorso extra', extraQ: 'Aggiungere 1 sorso extra a %N%?',
+    histT: '📚 Storico partite', histEmpty: 'Nessuna partita salvata. Le partite terminate compaiono qui.', histDel: '🗑 Elimina partita', histDelQ: 'Eliminare questa partita dallo storico?', premi: '🏆 Premi', azioni: '🗂 Azioni', nPl: 'giocatori', nCards: 'carte', back: 'Indietro', fontT: '🔠 Font size', fontSample: 'Anteprima: Giulia mima un film senza parlare.', hInt: '⏸ Interrotta', hLive: '▶ In corso', hResume: '▶ Riprendi', endQ: 'Terminare la partita?', whoT: 'A chi incrementare?', regT: '📲 Registra giocatori', regHint: 'Inquadra il QR con la fotocamera: inserisci nome e foto dal tuo telefono.', regNeed: 'Serve la versione online (https) per registrare dai telefoni.', regLoad: 'Preparazione…', regReady: 'Pronto: in attesa dei giocatori', regErr: 'Connessione non riuscita. Chiudi e riprova.', libErr: 'Impossibile caricare i componenti: controlla Internet.', regNone: 'Nessun giocatore ancora.', joinT: 'Unisciti alla partita', joinName: 'Il tuo nome', joinPhoto: '📷 Scatta una foto', joinSend: 'INVIA', joinWait: 'Connessione in corso…', joinConn: 'Connesso ✓', joinOk: 'Registrato ✓ Puoi correggere e reinviare.', joinDup: 'Nome già usato: scegline un altro.', joinBad: 'Dati non validi.', joinFail: 'Connessione non riuscita. Riprova.', joinRetry: 'RIPROVA', ver: 'Versione', meNow: '🎯 TOCCA A TE!', rename: '✏️ Cambia nome', renameT: 'Il tuo nome', nameSaved: 'Nome aggiornato ✓', shareLink: '🔗 Condividi link', joinMsg: '🍻 Unisciti alla partita a LET\'S GET WASTED (clicca il link):', leave: '🚪 Esci dalla partita', leaveQ: 'Uscire dalla partita? Dovrai riaprire il link per rientrare.', joinWaitStart: 'Registrato ✓ Resta su questa pagina: la partita comparirà da sola.', joinSpec: 'Partita in corso: la segui come spettatore.', joinReconn: '🔌 Connessione persa: riconnessione…', specTag: '👀 Spettatore', shareT: '📤 Condividi', shareHead: '🍻 Classifica LET\'S GET WASTED', shareNative: '📤 Condividi…', shareWa: '💬 WhatsApp', shareTg: '✈️ Telegram', shareCopy: '📋 Copia negli appunti', copied: 'Copiato negli appunti ✓', reviewT: '🗂 Rivedi azioni', ordRun: '↕ Ordine: di uscita', ordPlayer: '↕ Ordine: giocatore', noneYet: 'Nessuna azione è ancora uscita.', noOne: '—', sortSips: '↕ Ordina: 🍺 bevute', sortDone: '↕ Ordina: ✓ completate', extraT: '🍺 Sorso extra', extraQ: 'Aggiungere 1 sorso extra a %N%?',
     confirm: 'CONFERMA', cancel: 'ANNULLA', whoDrank: '🍺 Chi ha bevuto?', performer: 'esegue',
     disc: '18+ · Bevi con moderazione. Chi guida non beve. L\'acqua è tua amica.',
     timer: '⏱ ', loadErr: ''
@@ -663,7 +674,7 @@ const TXT = {
     timerBtn: '⏱ Timer', timerStart: 'START', fsOn: '⛶ Fullscreen', fsOff: '⛶ Exit fullscreen', fsOpt: 'Fullscreen',
     rulesTitle: '📜 Rules', gotIt: 'GOT IT',
     rules: ['🥃 If you fail the action, drink!', '🚫 If you refuse to do it, drink!', '🥃🥃 Every %N% refusals you must drink two shots prepared by your friends!'],
-    histT: '📚 Game history', histEmpty: 'No saved games. Finished games show up here.', histDel: '🗑 Delete game', histDelQ: 'Delete this game from history?', premi: '🏆 Awards', azioni: '🗂 Cards', nPl: 'players', nCards: 'cards', back: 'Back', fontT: '🔠 Font size', fontSample: 'Preview: Giulia mimes a movie without talking.', hInt: '⏸ Interrupted', hLive: '▶ In progress', hResume: '▶ Resume', endQ: 'End the game?', whoT: 'Who gets it?', regT: '📲 Register players', regHint: 'Scan the QR with your camera: enter your name and photo from your phone.', regNeed: 'The online version (https) is needed to register from phones.', regLoad: 'Getting ready…', regReady: 'Ready: waiting for players', regErr: 'Connection failed. Close and retry.', libErr: 'Could not load components: check your Internet.', regNone: 'No players yet.', joinT: 'Join the game', joinName: 'Your name', joinPhoto: '📷 Take a photo', joinSend: 'SEND', joinWait: 'Connecting…', joinConn: 'Connected ✓', joinOk: 'Registered ✓ You can edit and resend.', joinDup: 'Name already used: pick another.', joinBad: 'Invalid data.', joinFail: 'Connection failed. Try again.', joinRetry: 'RETRY', ver: 'Version', meNow: '🎯 YOUR TURN!', shareLink: '🔗 Share link', joinMsg: '🍻 Join the LET\'S GET WASTED game (tap the link):', leave: '🚪 Leave the game', leaveQ: 'Leave the game? You will need the link to rejoin.', joinWaitStart: 'Registered ✓ Stay on this page: the game will show up by itself.', joinSpec: 'Game in progress: you are watching as a spectator.', joinReconn: '🔌 Connection lost: reconnecting…', specTag: '👀 Spectator', shareT: '📤 Share', shareHead: '🍻 LET\'S GET WASTED leaderboard', shareNative: '📤 Share…', shareWa: '💬 WhatsApp', shareTg: '✈️ Telegram', shareCopy: '📋 Copy to clipboard', copied: 'Copied to clipboard ✓', reviewT: '🗂 Review cards', ordRun: '↕ Order: drawn', ordPlayer: '↕ Order: player', noneYet: 'No cards drawn yet.', noOne: '—', sortSips: '↕ Sort: 🍺 drinks', sortDone: '↕ Sort: ✓ completed', extraT: '🍺 Extra sip', extraQ: 'Add 1 extra sip to %N%?',
+    histT: '📚 Game history', histEmpty: 'No saved games. Finished games show up here.', histDel: '🗑 Delete game', histDelQ: 'Delete this game from history?', premi: '🏆 Awards', azioni: '🗂 Cards', nPl: 'players', nCards: 'cards', back: 'Back', fontT: '🔠 Font size', fontSample: 'Preview: Giulia mimes a movie without talking.', hInt: '⏸ Interrupted', hLive: '▶ In progress', hResume: '▶ Resume', endQ: 'End the game?', whoT: 'Who gets it?', regT: '📲 Register players', regHint: 'Scan the QR with your camera: enter your name and photo from your phone.', regNeed: 'The online version (https) is needed to register from phones.', regLoad: 'Getting ready…', regReady: 'Ready: waiting for players', regErr: 'Connection failed. Close and retry.', libErr: 'Could not load components: check your Internet.', regNone: 'No players yet.', joinT: 'Join the game', joinName: 'Your name', joinPhoto: '📷 Take a photo', joinSend: 'SEND', joinWait: 'Connecting…', joinConn: 'Connected ✓', joinOk: 'Registered ✓ You can edit and resend.', joinDup: 'Name already used: pick another.', joinBad: 'Invalid data.', joinFail: 'Connection failed. Try again.', joinRetry: 'RETRY', ver: 'Version', meNow: '🎯 YOUR TURN!', rename: '✏️ Change name', renameT: 'Your name', nameSaved: 'Name updated ✓', shareLink: '🔗 Share link', joinMsg: '🍻 Join the LET\'S GET WASTED game (tap the link):', leave: '🚪 Leave the game', leaveQ: 'Leave the game? You will need the link to rejoin.', joinWaitStart: 'Registered ✓ Stay on this page: the game will show up by itself.', joinSpec: 'Game in progress: you are watching as a spectator.', joinReconn: '🔌 Connection lost: reconnecting…', specTag: '👀 Spectator', shareT: '📤 Share', shareHead: '🍻 LET\'S GET WASTED leaderboard', shareNative: '📤 Share…', shareWa: '💬 WhatsApp', shareTg: '✈️ Telegram', shareCopy: '📋 Copy to clipboard', copied: 'Copied to clipboard ✓', reviewT: '🗂 Review cards', ordRun: '↕ Order: drawn', ordPlayer: '↕ Order: player', noneYet: 'No cards drawn yet.', noOne: '—', sortSips: '↕ Sort: 🍺 drinks', sortDone: '↕ Sort: ✓ completed', extraT: '🍺 Extra sip', extraQ: 'Add 1 extra sip to %N%?',
     confirm: 'CONFIRM', cancel: 'CANCEL', whoDrank: '🍺 Who drank?', performer: 'performing',
     disc: '18+ · Drink responsibly. Designated drivers don\'t drink. Water is your friend.',
     timer: '⏱ ', loadErr: ''
@@ -875,14 +886,14 @@ async function ensureLibs(needQr) { if (!(window.peerjs || window.Peer)) await l
 const PeerCls = () => (window.peerjs && window.peerjs.Peer) || window.Peer;
 const peerOpts = () => window.__PEER_OPTS || {};
 const onlineOk = () => window.isSecureContext && /^https?:$/.test(location.protocol);
-const VERSION = 19;
+const VERSION = 20;
 let SPEC = false;                       // true = telefono spettatore (sola consultazione)
 let curView = null, curTheme = null;    // ultimo contenuto della carta e tema (per inviarli agli spettatori)
 let regPeer = null; const regUid = new Map();   // uid -> nome
 const viewers = new Set();              // connessioni degli spettatori registrati
 function renderRegList() {
   const t = T(), l = $('#reg-list'); l.innerHTML = '';
-  const names = [...regUid.values()].filter(n => playerByName(n));
+  const names = S.players.filter(p => p.uid).map(p => p.name);
   if (!names.length) { const e = document.createElement('div'); e.className = 'row rule'; e.textContent = t.regNone; l.appendChild(e); return; }
   names.forEach(n => { const r = document.createElement('div'); r.className = 'row'; r.innerHTML = avatarHTML(playerByName(n), 'sm') + `<span class="n" style="flex:1">${esc(n)}</span><span>✓</span>`; l.appendChild(r); });
 }
@@ -963,26 +974,42 @@ let pushT = 0;
 function pushState() { if (SPEC || !viewers.size) return; clearTimeout(pushT); pushT = setTimeout(() => { viewers.forEach(c => c.open ? sendState(c) : viewers.delete(c)); }, 120); }
 function emitViewers(o) { if (SPEC || !viewers.size) return; viewers.forEach(c => { try { c.open && c.send(o); } catch {} }); }
 setInterval(() => emitViewers({ t: 'hb' }), 5000);
+function renamePlayer(p, nn) {   // cambia solo il nome: punteggi, azioni, turno e storico restano
+  const old = p.name; if (old === nn) return;
+  p.name = nn;
+  const swap = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k === old ? nn : k, v]));
+  S.scores = swap(S.scores);
+  const rx = new RegExp('(^|[^\\p{L}\\p{N}_])' + old.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}_])', 'gu');
+  S.log.forEach(e => { if (e.actor === old) e.actor = nn; e.text = String(e.text || '').replace(rx, (m, a) => a + nn); });
+  const c = S.current; if (c && c.result) { if (c.result.actor === old) c.result.actor = nn; c.result.sips = swap(c.result.sips); }
+  document.querySelectorAll('#cbody .nm').forEach(n => { if (n.textContent === old) n.textContent = nn; });
+  if (spotName === old) { spotName = nn; $('#spot-nm').textContent = nn; }
+  if (spotNext === old) { spotNext = nn; $('#spot-nx').textContent = `${T().next}: ${nn}`; }
+  store.set('players', S.players); persist(); pushState();
+}
 function handleReg(conn, d) {
   const reply = o => { try { conn.send(o); } catch {} };
   if (!d || d.t !== 'reg' || typeof d.uid !== 'string' || typeof d.name !== 'string') return reply({ t: 'err', code: 'bad' });
   const name = d.name.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 18);
   const photo = typeof d.photo === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(d.photo) && d.photo.length < 150000 ? d.photo : '';
   if (!name) return reply({ t: 'err', code: 'bad' });
-  const mine = regUid.get(d.uid); let cur = mine && playerByName(mine);
-  if (!cur && d.re) { const ex = S.players.find(p => p.name === name); if (ex) { cur = ex; regUid.set(d.uid, ex.name); } }   // riconnessione automatica
-  if (started) {   // partita in corso: nuovi arrivati solo spettatori
-    viewers.add(conn); reply({ t: 'ok', spec: !cur }); sendState(conn, true); return;
-  }
+  let cur = S.players.find(p => p.uid === d.uid);   // il codice del telefono identifica il giocatore, il nome può cambiare
+  if (!cur && d.re) { const ex = S.players.find(p => !p.uid && p.name.toLowerCase() === name.toLowerCase()); if (ex) { ex.uid = d.uid; cur = ex; store.set('players', S.players); } }
   const clash = S.players.some(p => p !== cur && p.name.toLowerCase() === name.toLowerCase());
+  if (started) {   // partita in corso
+    if (!cur) { viewers.add(conn); reply({ t: 'ok', spec: true }); sendState(conn, true); return; }   // nuovo arrivato: solo spettatore
+    if (cur.name !== name) { if (clash) return reply({ t: 'err', code: 'dup' }); renamePlayer(cur, name); }
+    if (photo && photo !== cur.photo) { cur.photo = photo; store.set('players', S.players); pushState(); }
+    viewers.add(conn); reply({ t: 'ok' }); sendState(conn, true); return;
+  }
   if (clash) return reply({ t: 'err', code: 'dup' });
-  if (cur) { cur.name = name; if (photo) cur.photo = photo; regUid.set(d.uid, name); store.set('players', S.players); renderSetup(); }
-  else { S.players.push({ name, row: [], photo }); regUid.set(d.uid, name); justAdded = name; store.set('players', S.players); renderSetup(); justAdded = null; }
+  if (cur) { cur.name = name; if (photo) cur.photo = photo; store.set('players', S.players); renderSetup(); }
+  else { S.players.push({ name, row: [], photo, uid: d.uid }); justAdded = name; store.set('players', S.players); renderSetup(); justAdded = null; }
   viewers.add(conn); renderRegList(); toast('📲 ' + name, 1800); reply({ t: 'ok' });
 }
 $('#qrbtn').onclick = openReg; $('#reg-x').onclick = closeReg;
 /* pagina dell'amico: ?join=ID  → registrazione, poi spettatore della partita */
-let wasMe = false;
+let wasMe = false, meT = 0, guestApi = null;
 const ROS = {};   // nome -> foto (inviata dall'host)
 const numOr0 = v => (Number.isFinite(+v) ? +v : 0);
 function applyState(d) {
@@ -1023,8 +1050,12 @@ function applyState(d) {
   const guest = store.get('guest', null), meN = guest && guest.name ? guest.name.toLowerCase() : '';
   const isMe = !!(meN && pl && pl.name.toLowerCase() === meN), isNext = !!(meN && !isMe && sp.nn && String(sp.nn).toLowerCase() === meN);
   const root = document.documentElement; root.classList.toggle('me', isMe); root.classList.toggle('next', isNext);
-  $('#mebanner').textContent = t.meNow;
-  if (isMe && !wasMe) buzz([250, 120, 250, 120, 500]);
+  const mb = $('#mebanner'); mb.textContent = t.meNow;
+  if (isMe && !wasMe) {   // la scritta resta 4 secondi e poi si dissolve
+    buzz([250, 120, 250, 120, 500]); mb.className = 'on'; root.classList.remove('calm'); clearTimeout(meT);
+    meT = setTimeout(() => { mb.className = 'on fade'; root.classList.add('calm'); setTimeout(() => { if (mb.className === 'on fade') mb.className = ''; }, 1000); }, 4000);
+  }
+  if (!isMe) { clearTimeout(meT); mb.className = ''; root.classList.remove('calm'); }
   wasMe = isMe;
   if ($('#board').classList.contains('open')) renderBoard();
   if ($('#review').classList.contains('open')) renderReview();
@@ -1033,7 +1064,7 @@ function showEndSpec(d) {
   S.lang = d.lang === 'en' ? 'en' : 'it'; const t = T();
   const sc = {}; Object.entries(d.scores || {}).slice(0, 40).forEach(([n, x]) => { sc[String(n).slice(0, 18)] = { done: numOr0(x.done), fails: numOr0(x.fails), refusals: numOr0(x.refusals), sips: numOr0(x.sips) }; });
   S.scores = sc; S.players = (d.players || []).slice(0, 40).map(n => ({ name: String(n).slice(0, 18), row: [], photo: ROS[n] || '' })); S.count = numOr0(d.count);
-  document.documentElement.classList.remove('me', 'next'); wasMe = false;
+  document.documentElement.classList.remove('me', 'next', 'calm'); wasMe = false; clearTimeout(meT); $('#mebanner').className = '';
   closeBoard(); closeReview(); document.body.className = ''; setTheme(['#7f00ff', '#e100ff']); unlockScreen();
   $('#e-title').textContent = t.end; $('#e-board').textContent = t.board2; $('#e-share').textContent = t.shareT;
   $('#e-sum').innerHTML = `<span class="ic">🃏</span><div><b>${S.count}</b><span>${t.total}</span></div>`;
@@ -1043,6 +1074,15 @@ function showEndSpec(d) {
   const list = $('#e-list'); list.innerHTML = ''; boardRows().forEach(r => list.appendChild(r));
   $('#e-share').onclick = () => openShare(() => [boardTextOf(sortedScores('dfr'), t.shareHead), awardsText(awards)].filter(Boolean).join('\n\n'));
   screen('end'); confettiBurst(160);
+}
+function openRename() {
+  const t = T(), box = document.createElement('div'); box.className = 'list';
+  const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 18; inp.placeholder = t.renameT; inp.value = guestApi ? guestApi.name() : ''; inp.autocomplete = 'off';
+  inp.style.cssText = 'width:100%;padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.4);color:#fff;font-size:18px';
+  const ok = document.createElement('button'); ok.className = 'btn primary'; ok.style.justifyContent = 'center'; ok.textContent = t.confirm;
+  const go = () => { const v = inp.value.trim(); if (!v) return; if (guestApi && guestApi.rename(v)) closeSheet(); else toast(t.joinFail, 2000); };
+  ok.onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+  box.append(inp, ok); openSheet(t.rename, box); setTimeout(() => inp.focus(), 350);
 }
 function leaveGame() { store.del('guest'); location.href = location.origin + location.pathname; }
 function confirmLeave() {
@@ -1062,6 +1102,10 @@ async function startJoin(hostId) {
   if (same && sv.name) { registered = true; $('#j-name').value = sv.name; if (sv.photo) { photo = sv.photo; const b = $('#j-photo'); b.style.backgroundImage = `url(${photo})`; b.textContent = ''; } }
   store.set('guest', { host: hostId, name: same ? sv.name || '' : '', photo: same ? sv.photo || '' : '' });
   $('#j-leave').textContent = t.leave; $('#j-leave').onclick = leaveGame;
+  const link = location.origin + location.pathname + '?join=' + hostId; let lastOk = same ? sv.name || '' : '', renaming = false;
+  const shareIt = () => openShare(() => T().joinMsg + '\n' + link);
+  $('#j-share').textContent = t.shareLink; $('#j-share').onclick = shareIt;
+  guestApi = { share: shareIt, name: () => lastOk, rename: nm => { if (!ready) return false; $('#j-name').value = nm; renaming = true; sendReg(false); return true; } };
   let uid = store.get('uid', null); if (!uid) { uid = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('uid', uid); }
   $('#j-photo').onclick = () => { $('#j-cam').value = ''; $('#j-cam').click(); };
   $('#j-cam').onchange = async e => { const f = e.target.files && e.target.files[0]; if (!f) return; try { photo = await photoFromFile(f); const b = $('#j-photo'); b.style.backgroundImage = `url(${photo})`; b.textContent = ''; } catch { st(t.photoErr); } };
@@ -1093,8 +1137,8 @@ async function startJoin(hostId) {
   }
   function onData(d) {
     lastMsg = Date.now(); if (!d || typeof d.t !== 'string') return;
-    if (d.t === 'ok') { registered = true; store.set('guest', { host: hostId, name: $('#j-name').value.trim().slice(0, 18), photo }); st(d.spec ? t.joinSpec : t.joinWaitStart); $('#j-send').disabled = false; chip(''); }
-    else if (d.t === 'err') { st(d.code === 'dup' ? t.joinDup : t.joinBad); $('#j-send').disabled = false; }
+    if (d.t === 'ok') { registered = true; lastOk = $('#j-name').value.trim().slice(0, 18); store.set('guest', { host: hostId, name: lastOk, photo }); if (renaming) { renaming = false; toast(T().nameSaved, 1800); } st(d.spec ? t.joinSpec : t.joinWaitStart); $('#j-send').disabled = false; chip(''); }
+    else if (d.t === 'err') { const m = d.code === 'dup' ? t.joinDup : t.joinBad; st(m); $('#j-send').disabled = false; if (renaming) { renaming = false; if (lastOk) $('#j-name').value = lastOk; toast(m, 2500); } }
     else if (d.t === 'ros' && Array.isArray(d.list)) { d.list.slice(0, 40).forEach(x => { if (x && typeof x.name === 'string') ROS[x.name] = (typeof x.photo === 'string' && /^data:image\/jpeg;base64,/.test(x.photo) && x.photo.length < 150000) ? x.photo : ''; }); }
     else if (d.t === 'st') applyState(d);
     else if (d.t === 'end') showEndSpec(d);
@@ -1368,7 +1412,7 @@ function openLightbox(src) { const l = $('#lightbox'); l.querySelector('img').sr
 $('#lightbox').onclick = () => $('#lightbox').style.display = 'none';
 /* un tocco sulla carta: espande il testo a schermo intero, un altro tocco lo riduce (le immagini si ingrandiscono da sole) */
 $('#card').addEventListener('click', e => {
-  if (!$('#card').classList.contains('flipped') || e.target.closest('.media')) return;
+  if (SPEC || !$('#card').classList.contains('flipped') || e.target.closest('.media')) return;
   document.body.classList.toggle('xl');
 });
 
@@ -1605,7 +1649,7 @@ function openMenu() {
   const add = (label, fn) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = label; b.onclick = fn; box.appendChild(b); return b; };
   add(t.board, () => { closeSheet(); openBoard(); });
   add(t.reviewT, openReview);
-  if (SPEC) { add(t.fontT, openFontBar); add(t.rulesTitle, openRules); add(t.leave, confirmLeave); openSheet(t.menu, box); return; }
+  if (SPEC) { add(t.fontT, openFontBar); add(t.rename, openRename); add(t.shareLink, () => { closeSheet(); guestApi && guestApi.share(); }); add(t.rulesTitle, openRules); add(t.leave, confirmLeave); openSheet(t.menu, box); return; }
   add(t.timerBtn, openTimerSheet);
   add(t.fontT, openFontBar);
   add(t.regT, () => { closeSheet(); openReg(); });
