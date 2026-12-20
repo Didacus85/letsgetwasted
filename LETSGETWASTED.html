@@ -437,6 +437,22 @@ body.regopen #toast { top: auto; bottom: calc(24px + env(safe-area-inset-bottom)
   .logo h1 span { margin-left: .25em; }
   #sheet { width: min(640px, 100%); }
 }
+
+/* PC (schermo grande): pagina di creazione in due colonne ordinate */
+@media (min-width: 1000px) and (min-height: 600px) {
+  #setup .wrap { width: min(1100px, 100%); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 20px; align-items: start; }
+  #setup .wrap > .logo { grid-row: 1; }
+  #setup .wrap > .panel:has(#lang) { grid-column: 1; grid-row: 2; }
+  #setup .wrap > .panel:has(#tiles) { grid-column: 1; grid-row: 3; }
+  #setup .wrap > #gname { grid-column: 1; grid-row: 4; }
+  #setup .wrap > .panel:has(#opts) { grid-column: 1; grid-row: 5; }
+  #setup .wrap > .panel:has(#chips) { grid-column: 2; grid-row: 2 / span 4; align-self: stretch; }
+  #setup .wrap > #resume { grid-row: 6; }
+  #setup .wrap > #start { grid-row: 7; }
+  #setup .wrap > #h-open { grid-column: 1 / -1; grid-row: 8; }
+  #setup .wrap > .status { grid-row: 9; } #setup .wrap > .disc { grid-row: 10; } #setup .wrap > #s-logout { grid-column: 1 / -1; grid-row: 11; justify-self: center; min-width: 220px; } #setup .wrap > .ver { grid-row: 12; }
+  #setup .plist { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 14px; }
+}
 </style>
 </head>
 <body>
@@ -917,7 +933,7 @@ async function ensureLibs(needQr) { if (!(window.peerjs || window.Peer)) await l
 const PeerCls = () => (window.peerjs && window.peerjs.Peer) || window.Peer;
 const peerOpts = () => window.__PEER_OPTS || {};
 const onlineOk = () => window.isSecureContext && /^https?:$/.test(location.protocol);
-const VERSION = 36;
+const VERSION = 37;
 let SPEC = false;                       // true = telefono spettatore (sola consultazione)
 let curView = null, curTheme = null;    // ultimo contenuto della carta e tema (per inviarli agli spettatori)
 let regPeer = null; const regUid = new Map();   // uid -> nome
