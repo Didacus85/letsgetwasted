@@ -616,7 +616,8 @@ body.regopen #toast { top: auto; bottom: calc(24px + env(safe-area-inset-bottom)
   <div class="bhead"><div class="btitle" id="reg-t"></div><button class="bclose" id="reg-x" aria-label="close">✕</button></div>
   <div class="regbody">
     <div class="regl"><div id="reg-qr"></div><div class="reghint" id="reg-hint"></div><div class="regst" id="reg-st"></div>
-      <button class="btn primary" id="reg-share" style="justify-content:center"></button></div>
+      <button class="btn primary" id="reg-share" style="justify-content:center"></button>
+      <button class="btn primary big" id="reg-go" style="justify-content:center;display:none"></button></div>
     <div class="blist" id="reg-list"></div>
   </div>
 </div>
@@ -684,7 +685,7 @@ const TXT = {
     start: 'NUOVA PARTITA', resume: 'RIPRENDI', hold: 'TIENI\nPREMUTO', hint: 'tieni premuto per pescare',
     ok: '✓ Fatto', ko: '🥃 Fallito', ref: '🚫 Rifiuto', menu: 'Menu',
     shuffle: '🔀 Cambia nomi', audioOn: '🔊 Audio: attivo', audioOff: '🔇 Audio: spento', dice: '🎲 Tira il d20', board: '🏆 Classifica', endNow: '🏁 Termina partita',
-    minPlayers: 'Servono almeno 2 giocatori', noCards: 'Nessuna carta per le modalità scelte',
+    minPlayers: 'Servono almeno 2 giocatori', regGo: '▶️ Inizia la partita', regWait: 'Aspetta che si registrino almeno 2 giocatori', noCards: 'Nessuna carta per le modalità scelte',
     someone: 'qualcuno', who: 'Chi è stato?', player: 'Giocatore', opponent: 'Avversario', roll: 'Tira ancora',
     shots: '🥃🥃 2 SHOT per', drink: 'beve', cat: { '': 'AZIONE', CARDS: 'CARTE', HOT: 'HOT', JACKPOT: 'JACKPOT', NEW: 'NOVITÀ', HORROR: 'HORROR', ELITE: 'ELITE', BRAINSTORM: 'BRAINSTORM', VOTE: 'VOTE', EVENT: 'EVENTO', WATER: 'ACQUA' },
     modeNames: { ACTIONS: 'Azioni', CARDS: 'Carte', HOT: 'Hot', JACKPOT: 'Jackpot', NEW: 'New', BRAINSTORM: 'Brainstorm', VOTE: 'Vote', HORROR: 'Horror', ELITE: 'Elite' },
@@ -708,7 +709,7 @@ const TXT = {
     start: 'NEW GAME', resume: 'RESUME', hold: 'PRESS\n& HOLD', hint: 'press & hold to draw',
     ok: '✓ Done', ko: '🥃 Failed', ref: '🚫 Refused', menu: 'Menu',
     shuffle: '🔀 Shuffle names', audioOn: '🔊 Audio: on', audioOff: '🔇 Audio: off', dice: '🎲 Roll the d20', board: '🏆 Scoreboard', endNow: '🏁 End game',
-    minPlayers: 'At least 2 players needed', noCards: 'No cards for the selected modes',
+    minPlayers: 'At least 2 players needed', regGo: '▶️ Start the game', regWait: 'Wait until at least 2 players have registered', noCards: 'No cards for the selected modes',
     someone: 'someone', who: 'Who was it?', player: 'Player', opponent: 'Opponent', roll: 'Roll again',
     shots: '🥃🥃 2 SHOTS for', drink: 'drinks', cat: { '': 'ACTION', CARDS: 'CARDS', HOT: 'HOT', JACKPOT: 'JACKPOT', NEW: 'NEW', HORROR: 'HORROR', ELITE: 'ELITE', BRAINSTORM: 'BRAINSTORM', VOTE: 'VOTE', EVENT: 'EVENT', WATER: 'WATER' },
     modeNames: { ACTIONS: 'Actions', CARDS: 'Cards', HOT: 'Hot', JACKPOT: 'Jackpot', NEW: 'New', BRAINSTORM: 'Brainstorm', VOTE: 'Vote', HORROR: 'Horror', ELITE: 'Elite' },
@@ -933,13 +934,14 @@ async function ensureLibs(needQr) { if (!(window.peerjs || window.Peer)) await l
 const PeerCls = () => (window.peerjs && window.peerjs.Peer) || window.Peer;
 const peerOpts = () => window.__PEER_OPTS || {};
 const onlineOk = () => window.isSecureContext && /^https?:$/.test(location.protocol);
-const VERSION = 37;
+const VERSION = 38;
 let SPEC = false;                       // true = telefono spettatore (sola consultazione)
 let curView = null, curTheme = null;    // ultimo contenuto della carta e tema (per inviarli agli spettatori)
 let regPeer = null; const regUid = new Map();   // uid -> nome
 const viewers = new Set();              // connessioni degli spettatori registrati
 function renderRegList() {
   const t = T(), l = $('#reg-list'); l.innerHTML = '';
+  { const go = $('#reg-go'); if (go) { go.style.display = (started && S.wait) ? '' : 'none'; go.textContent = S.players.length < 2 ? t.regWait : t.regGo; go.disabled = S.players.length < 2; } }
   if (!S.players.length) { const e = document.createElement('div'); e.className = 'row rule'; e.textContent = t.regNone; l.appendChild(e); return; }
   S.players.forEach(p => { const r = document.createElement('div'); r.className = 'row'; r.style.cursor = 'pointer'; r.onclick = () => openPlayerEdit(p); r.innerHTML = avatarHTML(p, 'sm') + `<span class="n" style="flex:1">${esc(p.name)}</span><span style="opacity:.8;font-size:.85em">${p.uid ? '📱 ' + esc(t.regPh) : esc(t.regNoPh)}</span>`; l.appendChild(r); });
 }
@@ -984,6 +986,11 @@ async function openReg() {
   try { await ensureLibs(true); } catch { $('#reg-st').textContent = t.libErr; return; }
   startHost();
 }
+$('#reg-go').onclick = () => {
+  if (S.players.length < 2) return;
+  S.wait = false; S.players.forEach(p => { if (!S.scores[p.name]) S.scores[p.name] = { done: 0, fails: 0, refusals: 0, sips: 0 }; });
+  closeReg(); initSpot(); persist(); pushState(); setTimeout(openRules, 350);
+};
 function closeReg() { $('#reg').classList.remove('open'); document.body.classList.remove('regopen'); if (!started) renderSetup(); }   // la connessione resta viva per la partita
 function joinLink() { return location.origin + location.pathname + '?join=' + regPeer.id; }
 function showQr(id) {
@@ -1349,7 +1356,7 @@ function enabledCards() { return cards.filter(c => S.cats[CAT_KEY(c.cat)] && !S.
 
 let gameStart = 0;
 function newGame() {
-  if (S.players.length < 2) { toast(T().minPlayers); return; }
+  if (S.players.length < 2 && !onlineOk()) { toast(T().minPlayers); return; }
   const pool = enabledCards();
   if (!pool.length) { toast(T().noCards); return; }
   if (S.opts.fs) enterFs();
@@ -1387,7 +1394,8 @@ function enterGame(fresh) {
   $('#card').classList.remove('flipped'); $('#actions').classList.remove('show');
   document.body.className = ''; setTheme(PALETTE[0]);
   locked = false; $('#dock').classList.remove('locked'); setHold(); lockScreen(); initSpot();
-  if (fresh) setTimeout(openRules, 350);
+  S.wait = S.players.length < 2 && S.count === 0;   // sala d'attesa: si parte quando si sono registrati almeno 2 giocatori
+  if (S.wait) setTimeout(openReg, 350); else if (fresh) setTimeout(openRules, 350);
   pushState(); ensureHost();
 }
 function openRules() {
@@ -1456,6 +1464,7 @@ function fillNames(raw, bagKey, actor) {
 
 function draw() {
   if (busy || !started || locked) return;
+  if (S.wait || S.players.length < 2) { S.wait = true; if (onlineOk()) openReg(); else toast(T().minPlayers); return; }
   const t = T(); S.turn++;
   let card;
   const isEvent = S.turn > 2 && Math.random() < CONFIG.eventChance;
