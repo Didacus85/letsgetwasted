@@ -470,6 +470,16 @@ body.regopen #toast { top: auto; bottom: calc(24px + env(safe-area-inset-bottom)
   #setup .wrap > #s-logout { grid-column: 1 / -1; grid-row: 11; justify-self: center; min-width: 220px; } #setup .wrap > .ver { grid-row: 12; }
   #setup .plist { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 14px; }
 }
+/* modalità TV */
+#tvact { display: none; grid-area: act; }
+html[data-tv] #tvact { display: flex; gap: 2vw; justify-content: center; padding: 4px 14px 12px; }
+html[data-tv] #tvact .btn { flex: 1; max-width: 30vw; font-size: clamp(18px, 4.2vh, 36px); padding: 1.2vh 2vw; pointer-events: none; }
+html[data-tv] #game.active { grid-template-columns: minmax(0, 25%) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top top" "spot stage" "spot act"; }
+html[data-tv] #tmr:not([style*="display: none"]) { display: block !important; }
+html[data-tv] #board, html[data-tv] #review, html[data-tv] #rules, html[data-tv] #sheet, html[data-tv] #reg { pointer-events: none; }
+html[data-tv] #r-ok, html[data-tv] #reg-share, html[data-tv] #reg-add, html[data-tv] #reg-x, html[data-tv] #v-sort, html[data-tv] #menubtn { display: none !important; }
+#tvau { position: fixed; inset: 0; z-index: 9999; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.72); }
+#tvau.show { display: flex; }
 /* modalità TV: schermata di collegamento */
 #tv { align-items: center; justify-content: center; text-align: center; }
 .tvbox { display: flex; flex-direction: column; align-items: center; gap: 2vmin; padding: 3vmin; }
@@ -534,6 +544,7 @@ body.regopen #toast { top: auto; bottom: calc(24px + env(safe-area-inset-bottom)
 </section>
 
 <!-- GATE (chi non e' l'organizzatore) -->
+<div id="tvau"><button class="btn primary big" id="tvau-b"></button></div>
 <section id="tv" class="screen">
   <div class="tvbox"><h1 id="tv-t"></h1><div id="tv-qr"></div><div class="tvcode" id="tv-code"></div><p id="tv-h"></p></div>
 </section>
@@ -595,6 +606,8 @@ body.regopen #toast { top: auto; bottom: calc(24px + env(safe-area-inset-bottom)
       </div>
     </div>
   </div>
+
+  <div id="tvact"><button class="btn ok" id="t-ok"></button><button class="btn ko" id="t-ko"></button><button class="btn ref" id="t-ref"></button></div>
 
   <div class="side">
   <div class="sidemain">
@@ -727,7 +740,7 @@ const TXT = {
     timerBtn: '⏱ Timer', timerStart: 'AVVIA', fsOn: '⛶ Schermo intero', fsOff: '⛶ Esci da schermo intero', fsOpt: 'Schermo intero',
     rulesTitle: '📜 Regole', gotIt: 'HO CAPITO',
     rules: ['🥃 Se fallisci l’azione, bevi!', '🚫 Se ti rifiuti di farla, bevi!', '🥃🥃 Ogni %N% rifiuti devi bere due shot preparati dai tuoi amici!'],
-    histT: '📚 Storico partite', histEmpty: 'Nessuna partita salvata. Le partite terminate compaiono qui.', histDel: '🗑 Elimina partita', histDelQ: 'Eliminare questa partita dallo storico?', premi: '🏆 Premi', azioni: '🗂 Azioni', nPl: 'giocatori', nCards: 'carte', back: 'Indietro', fontT: '🔠 Font size', fontSample: 'Anteprima: Giulia mima un film senza parlare.', hInt: '⏸ Interrotta', hLive: '▶ In corso', hResume: '▶ Riprendi', endQ: 'Terminare la partita?', whoT: 'A chi incrementare?', regT: '📲 Registra giocatori', regHint: 'Inquadra il QR con la fotocamera: inserisci nome e foto dal tuo telefono.', regNeed: 'Serve la versione online (https) per registrare dai telefoni.', regLoad: 'Preparazione…', regReady: 'Pronto: in attesa dei giocatori', regErr: 'Connessione non riuscita. Chiudi e riprova.', libErr: 'Impossibile caricare i componenti: controlla Internet.', regNone: 'Nessun giocatore ancora.', renamePh: '✏️ Cambia nome e foto', profT: 'Nome e foto', profSave: 'Salva', peT: 'Modifica giocatore', tvMenu: '📺 Collega TV', tvT: 'TV', tvHint: 'Dal telefono dell\'organizzatore: menu → 📺 Collega TV e inquadra questo QR', tvLinkL: 'Sulla TV apri:', tvCodeL: 'Codice', tvScanT: '📺 Collega TV', tvScanHint: 'Inquadra il QR mostrato dalla TV', tvManual: 'Oppure scrivi il codice della TV', tvGo: 'Collega', tvOk: '📺 TV collegata', tvFail: 'TV non raggiunta, riprova', tvNoCam: 'Fotocamera non disponibile: scrivi il codice', tvWait: 'In attesa della partita…', regAddPh: 'Aggiungi un giocatore a mano…', peRm: '🗑 Togli dalla partita', peRmQ: 'Togliere %N% dalla partita?', peMin: 'Servono almeno 2 giocatori.', newPhoto: '📷 Cambia foto', photoSaved: 'Foto aggiornata ✓', gameChgT: 'La partita è cambiata', gameChgNew: 'Entra nella partita nuova', hReopen: '🔓 Riapri partita', gnamePh: 'Nome partita (facoltativo): Capodanno, Compleanno…', hRename: '✏️ Rinomina partita', hRenameT: 'Nome partita', hSaveOk: 'Salva', logout: '🔒 Logout', regPh: 'registrato', regNoPh: 'senza telefono', gateT: 'Entra in una partita', gateTxt: 'Scansiona il QR code sullo schermo principale oppure apri il link di invito che ti è stato mandato.', gateRe: '↩️ Rientra nella partita', gateReN: '↩️ Rientra nella partita «%N%»', gateRes: '🏆 Vedi il risultato', gateResN: '🏆 Vedi il risultato di «%N%»', enterNewN: '▶️ Entra nella partita «%N%»', gateHost: '🔑 Organizzatore', gatePw: 'Password', gateGo: 'Entra', joinT: 'Unisciti alla partita', joinName: 'Il tuo nome', joinPhoto: '📷 Scatta una foto', joinSend: 'INVIA', joinWait: 'Connessione in corso…', joinConn: 'Connesso ✓', joinOk: 'Registrato ✓ Puoi correggere e reinviare.', joinDup: 'Nome già usato: scegline un altro.', joinBad: 'Dati non validi.', joinFail: 'Connessione non riuscita. Riprova.', joinRetry: 'RIPROVA', ver: 'Versione', meNow: '🎯 TOCCA A TE!', rename: '✏️ Cambia nome', renameT: 'Il tuo nome', nameSaved: 'Nome aggiornato ✓', shareLink: '🔗 Condividi link', joinMsg: '🍻 Unisciti alla partita a LET\'S GET WASTED (clicca il link):', leave: '🚪 Esci dalla partita', leaveQ: 'Uscire dalla partita? Dovrai riaprire il link per rientrare.', joinWaitStart: 'Registrato ✓ Resta su questa pagina: la partita comparirà da sola.', joinSpec: 'Partita in corso: la segui come spettatore.', joinReconn: '🔌 Connessione persa: riconnessione…', specTag: '👀 Spettatore', shareT: '📤 Condividi', shareHead: '🍻 Classifica LET\'S GET WASTED', shareNative: '📤 Condividi…', shareWa: '💬 WhatsApp', shareTg: '✈️ Telegram', shareCopy: '📋 Copia negli appunti', copied: 'Copiato negli appunti ✓', reviewT: '🗂 Rivedi azioni', ordRun: '↕ Ordine: di uscita', ordPlayer: '↕ Ordine: giocatore', noneYet: 'Nessuna azione è ancora uscita.', noOne: '—', sortSips: '↕ Ordina: 🍺 bevute', sortDone: '↕ Ordina: ✓ completate', extraT: '🍺 Sorso extra', extraQ: 'Aggiungere 1 sorso extra a %N%?',
+    histT: '📚 Storico partite', histEmpty: 'Nessuna partita salvata. Le partite terminate compaiono qui.', histDel: '🗑 Elimina partita', histDelQ: 'Eliminare questa partita dallo storico?', premi: '🏆 Premi', azioni: '🗂 Azioni', nPl: 'giocatori', nCards: 'carte', back: 'Indietro', fontT: '🔠 Font size', fontSample: 'Anteprima: Giulia mima un film senza parlare.', hInt: '⏸ Interrotta', hLive: '▶ In corso', hResume: '▶ Riprendi', endQ: 'Terminare la partita?', whoT: 'A chi incrementare?', regT: '📲 Registra giocatori', regHint: 'Inquadra il QR con la fotocamera: inserisci nome e foto dal tuo telefono.', regNeed: 'Serve la versione online (https) per registrare dai telefoni.', regLoad: 'Preparazione…', regReady: 'Pronto: in attesa dei giocatori', regErr: 'Connessione non riuscita. Chiudi e riprova.', libErr: 'Impossibile caricare i componenti: controlla Internet.', regNone: 'Nessun giocatore ancora.', renamePh: '✏️ Cambia nome e foto', profT: 'Nome e foto', profSave: 'Salva', peT: 'Modifica giocatore', tvMenu: '📺 Collega TV', tvT: 'TV', tvHint: 'Dal telefono dell\'organizzatore: menu → 📺 Collega TV e inquadra questo QR', tvLinkL: 'Sulla TV apri:', tvAudio: '🔊 Premi OK per attivare l\'audio', tvCodeL: 'Codice', tvScanT: '📺 Collega TV', tvScanHint: 'Inquadra il QR mostrato dalla TV', tvManual: 'Oppure scrivi il codice della TV', tvGo: 'Collega', tvOk: '📺 TV collegata', tvFail: 'TV non raggiunta, riprova', tvNoCam: 'Fotocamera non disponibile: scrivi il codice', tvWait: 'In attesa della partita…', regAddPh: 'Aggiungi un giocatore a mano…', peRm: '🗑 Togli dalla partita', peRmQ: 'Togliere %N% dalla partita?', peMin: 'Servono almeno 2 giocatori.', newPhoto: '📷 Cambia foto', photoSaved: 'Foto aggiornata ✓', gameChgT: 'La partita è cambiata', gameChgNew: 'Entra nella partita nuova', hReopen: '🔓 Riapri partita', gnamePh: 'Nome partita (facoltativo): Capodanno, Compleanno…', hRename: '✏️ Rinomina partita', hRenameT: 'Nome partita', hSaveOk: 'Salva', logout: '🔒 Logout', regPh: 'registrato', regNoPh: 'senza telefono', gateT: 'Entra in una partita', gateTxt: 'Scansiona il QR code sullo schermo principale oppure apri il link di invito che ti è stato mandato.', gateRe: '↩️ Rientra nella partita', gateReN: '↩️ Rientra nella partita «%N%»', gateRes: '🏆 Vedi il risultato', gateResN: '🏆 Vedi il risultato di «%N%»', enterNewN: '▶️ Entra nella partita «%N%»', gateHost: '🔑 Organizzatore', gatePw: 'Password', gateGo: 'Entra', joinT: 'Unisciti alla partita', joinName: 'Il tuo nome', joinPhoto: '📷 Scatta una foto', joinSend: 'INVIA', joinWait: 'Connessione in corso…', joinConn: 'Connesso ✓', joinOk: 'Registrato ✓ Puoi correggere e reinviare.', joinDup: 'Nome già usato: scegline un altro.', joinBad: 'Dati non validi.', joinFail: 'Connessione non riuscita. Riprova.', joinRetry: 'RIPROVA', ver: 'Versione', meNow: '🎯 TOCCA A TE!', rename: '✏️ Cambia nome', renameT: 'Il tuo nome', nameSaved: 'Nome aggiornato ✓', shareLink: '🔗 Condividi link', joinMsg: '🍻 Unisciti alla partita a LET\'S GET WASTED (clicca il link):', leave: '🚪 Esci dalla partita', leaveQ: 'Uscire dalla partita? Dovrai riaprire il link per rientrare.', joinWaitStart: 'Registrato ✓ Resta su questa pagina: la partita comparirà da sola.', joinSpec: 'Partita in corso: la segui come spettatore.', joinReconn: '🔌 Connessione persa: riconnessione…', specTag: '👀 Spettatore', shareT: '📤 Condividi', shareHead: '🍻 Classifica LET\'S GET WASTED', shareNative: '📤 Condividi…', shareWa: '💬 WhatsApp', shareTg: '✈️ Telegram', shareCopy: '📋 Copia negli appunti', copied: 'Copiato negli appunti ✓', reviewT: '🗂 Rivedi azioni', ordRun: '↕ Ordine: di uscita', ordPlayer: '↕ Ordine: giocatore', noneYet: 'Nessuna azione è ancora uscita.', noOne: '—', sortSips: '↕ Ordina: 🍺 bevute', sortDone: '↕ Ordina: ✓ completate', extraT: '🍺 Sorso extra', extraQ: 'Aggiungere 1 sorso extra a %N%?',
     confirm: 'CONFERMA', cancel: 'ANNULLA', whoDrank: '🍺 Chi ha bevuto?', performer: 'esegue',
     disc: '18+ · Bevi con moderazione. Chi guida non beve. L\'acqua è tua amica.',
     timer: '⏱ ', loadErr: ''
@@ -751,7 +764,7 @@ const TXT = {
     timerBtn: '⏱ Timer', timerStart: 'START', fsOn: '⛶ Fullscreen', fsOff: '⛶ Exit fullscreen', fsOpt: 'Fullscreen',
     rulesTitle: '📜 Rules', gotIt: 'GOT IT',
     rules: ['🥃 If you fail the action, drink!', '🚫 If you refuse to do it, drink!', '🥃🥃 Every %N% refusals you must drink two shots prepared by your friends!'],
-    histT: '📚 Game history', histEmpty: 'No saved games. Finished games show up here.', histDel: '🗑 Delete game', histDelQ: 'Delete this game from history?', premi: '🏆 Awards', azioni: '🗂 Cards', nPl: 'players', nCards: 'cards', back: 'Back', fontT: '🔠 Font size', fontSample: 'Preview: Giulia mimes a movie without talking.', hInt: '⏸ Interrupted', hLive: '▶ In progress', hResume: '▶ Resume', endQ: 'End the game?', whoT: 'Who gets it?', regT: '📲 Register players', regHint: 'Scan the QR with your camera: enter your name and photo from your phone.', regNeed: 'The online version (https) is needed to register from phones.', regLoad: 'Getting ready…', regReady: 'Ready: waiting for players', regErr: 'Connection failed. Close and retry.', libErr: 'Could not load components: check your Internet.', regNone: 'No players yet.', renamePh: '✏️ Change name and photo', profT: 'Name and photo', profSave: 'Save', peT: 'Edit player', tvMenu: '📺 Connect TV', tvT: 'TV', tvHint: 'On the organizer\'s phone: menu → 📺 Connect TV and scan this QR', tvLinkL: 'On the TV open:', tvCodeL: 'Code', tvScanT: '📺 Connect TV', tvScanHint: 'Scan the QR shown on the TV', tvManual: 'Or type the TV code', tvGo: 'Connect', tvOk: '📺 TV connected', tvFail: 'TV not reachable, try again', tvNoCam: 'Camera not available: type the code', tvWait: 'Waiting for the game…', regAddPh: 'Add a player by hand…', peRm: '🗑 Remove from game', peRmQ: 'Remove %N% from the game?', peMin: 'At least 2 players are needed.', newPhoto: '📷 Change photo', photoSaved: 'Photo updated ✓', gameChgT: 'The game has changed', gameChgNew: 'Join the new game', hReopen: '🔓 Reopen game', gnamePh: 'Game name (optional): New Year, Birthday…', hRename: '✏️ Rename game', hRenameT: 'Game name', hSaveOk: 'Save', logout: '🔒 Log out', regPh: 'registered', regNoPh: 'no phone', gateT: 'Join a game', gateTxt: 'Scan the QR code on the main screen or open the invite link you were sent.', gateRe: '↩️ Back to the game', gateReN: '↩️ Back to the game “%N%”', gateRes: '🏆 See the result', gateResN: '🏆 See the result of “%N%”', enterNewN: '▶️ Join the game “%N%”', gateHost: '🔑 Host', gatePw: 'Password', gateGo: 'Enter', joinT: 'Join the game', joinName: 'Your name', joinPhoto: '📷 Take a photo', joinSend: 'SEND', joinWait: 'Connecting…', joinConn: 'Connected ✓', joinOk: 'Registered ✓ You can edit and resend.', joinDup: 'Name already used: pick another.', joinBad: 'Invalid data.', joinFail: 'Connection failed. Try again.', joinRetry: 'RETRY', ver: 'Version', meNow: '🎯 YOUR TURN!', rename: '✏️ Change name', renameT: 'Your name', nameSaved: 'Name updated ✓', shareLink: '🔗 Share link', joinMsg: '🍻 Join the LET\'S GET WASTED game (tap the link):', leave: '🚪 Leave the game', leaveQ: 'Leave the game? You will need the link to rejoin.', joinWaitStart: 'Registered ✓ Stay on this page: the game will show up by itself.', joinSpec: 'Game in progress: you are watching as a spectator.', joinReconn: '🔌 Connection lost: reconnecting…', specTag: '👀 Spectator', shareT: '📤 Share', shareHead: '🍻 LET\'S GET WASTED leaderboard', shareNative: '📤 Share…', shareWa: '💬 WhatsApp', shareTg: '✈️ Telegram', shareCopy: '📋 Copy to clipboard', copied: 'Copied to clipboard ✓', reviewT: '🗂 Review cards', ordRun: '↕ Order: drawn', ordPlayer: '↕ Order: player', noneYet: 'No cards drawn yet.', noOne: '—', sortSips: '↕ Sort: 🍺 drinks', sortDone: '↕ Sort: ✓ completed', extraT: '🍺 Extra sip', extraQ: 'Add 1 extra sip to %N%?',
+    histT: '📚 Game history', histEmpty: 'No saved games. Finished games show up here.', histDel: '🗑 Delete game', histDelQ: 'Delete this game from history?', premi: '🏆 Awards', azioni: '🗂 Cards', nPl: 'players', nCards: 'cards', back: 'Back', fontT: '🔠 Font size', fontSample: 'Preview: Giulia mimes a movie without talking.', hInt: '⏸ Interrupted', hLive: '▶ In progress', hResume: '▶ Resume', endQ: 'End the game?', whoT: 'Who gets it?', regT: '📲 Register players', regHint: 'Scan the QR with your camera: enter your name and photo from your phone.', regNeed: 'The online version (https) is needed to register from phones.', regLoad: 'Getting ready…', regReady: 'Ready: waiting for players', regErr: 'Connection failed. Close and retry.', libErr: 'Could not load components: check your Internet.', regNone: 'No players yet.', renamePh: '✏️ Change name and photo', profT: 'Name and photo', profSave: 'Save', peT: 'Edit player', tvMenu: '📺 Connect TV', tvT: 'TV', tvHint: 'On the organizer\'s phone: menu → 📺 Connect TV and scan this QR', tvLinkL: 'On the TV open:', tvAudio: '🔊 Press OK to turn the sound on', tvCodeL: 'Code', tvScanT: '📺 Connect TV', tvScanHint: 'Scan the QR shown on the TV', tvManual: 'Or type the TV code', tvGo: 'Connect', tvOk: '📺 TV connected', tvFail: 'TV not reachable, try again', tvNoCam: 'Camera not available: type the code', tvWait: 'Waiting for the game…', regAddPh: 'Add a player by hand…', peRm: '🗑 Remove from game', peRmQ: 'Remove %N% from the game?', peMin: 'At least 2 players are needed.', newPhoto: '📷 Change photo', photoSaved: 'Photo updated ✓', gameChgT: 'The game has changed', gameChgNew: 'Join the new game', hReopen: '🔓 Reopen game', gnamePh: 'Game name (optional): New Year, Birthday…', hRename: '✏️ Rename game', hRenameT: 'Game name', hSaveOk: 'Save', logout: '🔒 Log out', regPh: 'registered', regNoPh: 'no phone', gateT: 'Join a game', gateTxt: 'Scan the QR code on the main screen or open the invite link you were sent.', gateRe: '↩️ Back to the game', gateReN: '↩️ Back to the game “%N%”', gateRes: '🏆 See the result', gateResN: '🏆 See the result of “%N%”', enterNewN: '▶️ Join the game “%N%”', gateHost: '🔑 Host', gatePw: 'Password', gateGo: 'Enter', joinT: 'Join the game', joinName: 'Your name', joinPhoto: '📷 Take a photo', joinSend: 'SEND', joinWait: 'Connecting…', joinConn: 'Connected ✓', joinOk: 'Registered ✓ You can edit and resend.', joinDup: 'Name already used: pick another.', joinBad: 'Invalid data.', joinFail: 'Connection failed. Try again.', joinRetry: 'RETRY', ver: 'Version', meNow: '🎯 YOUR TURN!', rename: '✏️ Change name', renameT: 'Your name', nameSaved: 'Name updated ✓', shareLink: '🔗 Share link', joinMsg: '🍻 Join the LET\'S GET WASTED game (tap the link):', leave: '🚪 Leave the game', leaveQ: 'Leave the game? You will need the link to rejoin.', joinWaitStart: 'Registered ✓ Stay on this page: the game will show up by itself.', joinSpec: 'Game in progress: you are watching as a spectator.', joinReconn: '🔌 Connection lost: reconnecting…', specTag: '👀 Spectator', shareT: '📤 Share', shareHead: '🍻 LET\'S GET WASTED leaderboard', shareNative: '📤 Share…', shareWa: '💬 WhatsApp', shareTg: '✈️ Telegram', shareCopy: '📋 Copy to clipboard', copied: 'Copied to clipboard ✓', reviewT: '🗂 Review cards', ordRun: '↕ Order: drawn', ordPlayer: '↕ Order: player', noneYet: 'No cards drawn yet.', noOne: '—', sortSips: '↕ Sort: 🍺 drinks', sortDone: '↕ Sort: ✓ completed', extraT: '🍺 Extra sip', extraQ: 'Add 1 extra sip to %N%?',
     confirm: 'CONFIRM', cancel: 'CANCEL', whoDrank: '🍺 Who drank?', performer: 'performing',
     disc: '18+ · Drink responsibly. Designated drivers don\'t drink. Water is your friend.',
     timer: '⏱ ', loadErr: ''
@@ -963,7 +976,7 @@ async function ensureLibs(needQr) { if (!(window.peerjs || window.Peer)) await l
 const PeerCls = () => (window.peerjs && window.peerjs.Peer) || window.Peer;
 const peerOpts = () => window.__PEER_OPTS || {};
 const onlineOk = () => window.isSecureContext && /^https?:$/.test(location.protocol);
-const VERSION = 46;
+const VERSION = 47;
 let SPEC = false;                       // true = telefono spettatore (sola consultazione)
 let curView = null, curTheme = null;    // ultimo contenuto della carta e tema (per inviarli agli spettatori)
 let regPeer = null; const regUid = new Map();   // uid -> nome
@@ -971,7 +984,7 @@ const viewers = new Set();              // connessioni degli spettatori registra
 function renderRegList() {
   const t = T(), l = $('#reg-list'); l.innerHTML = '';
   if (!S.players.length) { const e = document.createElement('div'); e.className = 'row rule'; e.textContent = t.regNone; l.appendChild(e); return; }
-  S.players.forEach(p => { const r = document.createElement('div'); r.className = 'row'; r.style.cursor = 'pointer'; r.onclick = () => openPlayerEdit(p); r.innerHTML = avatarHTML(p, 'sm') + `<span class="n" style="flex:1">${esc(p.name)}</span><span style="opacity:.8;font-size:.85em">${p.uid ? '📱 ' + esc(t.regPh) : esc(t.regNoPh)}</span>`; l.appendChild(r); });
+  S.players.forEach(p => { const r = document.createElement('div'); r.className = 'row'; r.style.cursor = 'pointer'; r.onclick = () => openPlayerEdit(p); r.innerHTML = avatarHTML(p, 'sm') + `<span class="n" style="flex:1">${esc(p.name)}</span><span style="opacity:.8;font-size:.85em">${isTv() ? '' : p.uid ? '📱 ' + esc(t.regPh) : esc(t.regNoPh)}</span>`; l.appendChild(r); });
 }
 function openPlayerEdit(p) {   // organizzatore: cambia nome e foto di un giocatore, anche a partita iniziata
   const t = T(), box = document.createElement('div'); box.className = 'list'; box.style.alignItems = 'center';
@@ -1010,7 +1023,7 @@ async function openReg() {
   const t = T();
   if (!onlineOk()) { toast(t.regNeed, 4000); return; }
   $('#reg-name').placeholder = t.regAddPh; $('#reg-t').textContent = t.regT; $('#reg-share').textContent = t.shareLink; $('#reg-hint').textContent = t.regHint; $('#reg-st').textContent = t.regLoad; $('#reg-qr').innerHTML = '';
-  renderRegList(); $('#reg').classList.add('open'); document.body.classList.add('regopen');
+  renderRegList(); $('#reg').classList.add('open'); document.body.classList.add('regopen'); uiSet('reg', 1);
   try { await ensureLibs(true); } catch { $('#reg-st').textContent = t.libErr; return; }
   startHost();
 }
@@ -1051,7 +1064,7 @@ function startFromWait() {   // primo "tieni premuto" con almeno 2 giocatori: pa
   S.wait = false; S.players.forEach(p => { if (!S.scores[p.name]) S.scores[p.name] = { done: 0, fails: 0, refusals: 0, sips: 0 }; });
   closeReg(); initSpot(); persist(); pushState(); setTimeout(openRules, 350);
 }
-function closeReg() { $('#reg').classList.remove('open'); document.body.classList.remove('regopen'); if (!started) renderSetup(); }   // la connessione resta viva per la partita
+function closeReg() { $('#reg').classList.remove('open'); document.body.classList.remove('regopen'); uiSet('reg', 0); if (!started) renderSetup(); }   // la connessione resta viva per la partita
 const SHORT_JOIN = 'https://tinyurl.com/LGWgame', SHORT_TV = 'tinyurl.com/LGWgameTV';   // link corti: invito (il codice va dopo il #, che il reindirizzamento conserva) e TV
 function joinLink() { return SHORT_JOIN + '#' + regPeer.id; }
 function showQr(id) {
@@ -1094,7 +1107,12 @@ $('#reg-share').onclick = () => { const t = T(); if (!(regPeer && regPeer.open))
 function onViewerData(conn, d) {
   if (d && d.t === 'reg') handleReg(conn, d);
   else if (d && d.t === 'hi' && viewers.has(conn)) sendState(conn, true);
+  else if (d && d.t === 'tvau' && viewers.has(conn)) conn.__au = !!d.on;   // la TV ha attivato l'audio: da ora i suoni escono da lì
 }
+const tvAu = () => { for (const c of viewers) if (c.open && c.__au) return true; return false; };
+const uiNow = {}, UI_KEYS = ['board', 'review', 'rules', 'reg', 'timer', 'dice'];
+function uiSet(k, v) { if (SPEC) return; if (v) uiNow[k] = v; else delete uiNow[k]; emitViewers({ t: 'ui', k, v: v || 0 }); }   // schermate aperte sul telefono: la TV le ripete
+function uiSnap(k) { if (k === 'timer') return timerInt ? { left: Math.max(1, Math.round((timerEnd - Date.now()) / 1000)) } : 0; return uiNow[k] || 0; }
 /* stato della partita verso gli spettatori */
 const rosterKey = () => S.players.map(p => p.name + ':' + ((p.photo || '').length)).join('|');
 function cardParts() {
@@ -1118,6 +1136,7 @@ function sendState(conn, force) {
     const rk = rosterKey();
     if (force || conn.__rk !== rk) { conn.send({ t: 'ros', list: S.players.map(p => ({ name: p.name, photo: p.photo || '' })) }); conn.__rk = rk; }
     conn.send(snapState());
+    if (force && conn.__tv) UI_KEYS.forEach(k => conn.send({ t: 'ui', k, v: uiSnap(k) }));
   } catch {}
 }
 let pushT = 0;
@@ -1139,7 +1158,7 @@ function renamePlayer(p, nn) {   // cambia solo il nome: punteggi, azioni, turno
 }
 function handleReg(conn, d) {
   const reply = o => { try { conn.send(o); } catch {} };
-  if (d && d.t === 'reg' && d.tv) { viewers.add(conn); reply({ t: 'ok', spec: true, gid: S.gameId || '', gn: gameLabel() }); sendState(conn, true); return; }   // TV: solo schermo, non è un giocatore
+  if (d && d.t === 'reg' && d.tv) { conn.__tv = true; viewers.add(conn); reply({ t: 'ok', spec: true, gid: S.gameId || '', gn: gameLabel() }); sendState(conn, true); return; }   // TV: solo schermo, non è un giocatore
   if (!d || d.t !== 'reg' || typeof d.uid !== 'string' || typeof d.name !== 'string') return reply({ t: 'err', code: 'bad' });
   const name = d.name.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 18);
   const photo = typeof d.photo === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(d.photo) && d.photo.length < 150000 ? d.photo : '';
@@ -1466,9 +1485,9 @@ function openRules() {
   const list = $('#r-list'); list.innerHTML = '';
   t.rules.forEach(r => { const d = document.createElement('div'); d.className = 'row rule'; d.textContent = r.replace('%N%', CONFIG.refusalsForShots); list.appendChild(d); });
   $('#r-ok').textContent = t.gotIt;
-  $('#rules').classList.add('open');
+  $('#rules').classList.add('open'); uiSet('rules', 1);
 }
-$('#r-ok').onclick = () => $('#rules').classList.remove('open');   // si chiude solo con "Capito"
+$('#r-ok').onclick = () => { $('#rules').classList.remove('open'); uiSet('rules', 0); };   // si chiude solo con "Capito"
 
 /* ---------- giocatore di turno ---------- */
 let spotName = null, spotNext = null;
@@ -1643,6 +1662,8 @@ function playMedia(card) {
   if (!S.opts.audio) return;
   const url = card.sound || (sounds.length ? sounds[Math.random() * sounds.length | 0] : '');
   if (!url) return;
+  if (!SPEC) emitViewers({ t: 'au', url });
+  if (audioBlocked()) return;
   aud.src = url; aud.play().catch(() => {});
 }
 function openLightbox(src) { const l = $('#lightbox'); l.querySelector('img').src = src; l.style.display = 'flex'; }
@@ -1682,8 +1703,11 @@ function buzzer() {   // "BZZZT" lungo da risposta sbagliata
     am.connect(g); g.connect(outBus()); lfo.start(t0); lfo.stop(t0 + dur + .05);
   } catch {}
 }
+let tvAudioOK = false;
+const isTv = () => document.documentElement.dataset.tv === '1';
+const audioBlocked = () => tvAu() || (isTv() && !tvAudioOK);   // sul telefono tace se la TV ha l'audio; sulla TV tace finché non è sbloccato
 function sfx(kind) {
-  if (!S.opts.audio) return;
+  if (!S.opts.audio || audioBlocked()) return;
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch { return; }
   if (kind === 'done') { [523, 659, 784].forEach((f, i) => tone(f, i * .09, .18, 'triangle', .5)); tone(1047, .27, .6, 'triangle', .55); tone(1319, .27, .6, 'sine', .25); }
   else if (kind === 'fail') buzzer();
@@ -1708,12 +1732,13 @@ function showVerdict(kind, sym, label, sub) {
 /* timer sfida */
 let actx;
 function beep(freq = 880, dur = .25) {
+  if (audioBlocked()) return;
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain();
     o.frequency.value = freq; o.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(.25, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + dur); o.start(); o.stop(actx.currentTime + dur); } catch {}
 }
 let timerEnd = 0;
 function startTimer(sec) {
-  stopTimer(); timerEnd = Date.now() + sec * 1000;
+  stopTimer(); timerEnd = Date.now() + sec * 1000; uiSet('timer', { left: sec });
   const p = $('#tmr'); p.className = 'pill tmr'; p.style.display = '';
   tickTimer(); timerInt = setInterval(tickTimer, 250);
 }
@@ -1729,7 +1754,7 @@ function tickTimer() {
   }
 }
 function stopTimer() {
-  clearInterval(timerInt); timerInt = null;
+  clearInterval(timerInt); timerInt = null; uiSet('timer', 0);
   const p = $('#tmr'); p.style.display = 'none'; p.className = 'pill tmr'; delete p.dataset.l;
 }
 $('#tmr').onclick = stopTimer;
@@ -1872,7 +1897,8 @@ function openSheet(title, node) {
   $('#sheet-t').textContent = title; const b = $('#sheet-b'); b.innerHTML = ''; b.appendChild(node);
   $('#scrim').style.display = 'block'; requestAnimationFrame(() => $('#sheet').classList.add('open'));
 }
-function closeSheet() { $('#sheet').classList.remove('open'); $('#scrim').style.display = 'none'; }
+let diceOpen = false;
+function closeSheet() { $('#sheet').classList.remove('open'); $('#scrim').style.display = 'none'; if (diceOpen) { diceOpen = false; uiSet('dice', 0); } }
 $('#scrim').onclick = closeSheet;
 
 function confirmEnd() {
@@ -1960,8 +1986,8 @@ function vrowEl(e, live = true) {
   return r;
 }
 let revFilter = '';
-function openReview(name) { closeSheet(); revFilter = typeof name === 'string' ? name : ''; renderReview(); $('#review').classList.add('open'); }
-function closeReview() { $('#review').classList.remove('open'); revFilter = ''; $('#v-sort').style.display = ''; $('#v-share').style.display = ''; }
+function openReview(name) { closeSheet(); revFilter = typeof name === 'string' ? name : ''; renderReview(); $('#review').classList.add('open'); uiSet('review', { f: revFilter }); }
+function closeReview() { $('#review').classList.remove('open'); revFilter = ''; uiSet('review', 0); $('#v-sort').style.display = ''; $('#v-share').style.display = ''; }
 $('#v-close').onclick = closeReview;
 $('#v-sort').onclick = () => { S.opts.reviewSort = S.opts.reviewSort === 'player' ? 'run' : 'player'; store.set('opts', S.opts); renderReview(); };
 
@@ -1996,8 +2022,8 @@ function renderBoard() {
     r.style.cursor = 'pointer'; r.onclick = e => { if (e.target.closest('.plus')) return; openReview(n); };
   });
 }
-function openBoard() { renderBoard(); $('#board').classList.add('open'); }
-function closeBoard() { $('#board').classList.remove('open'); }
+function openBoard() { renderBoard(); $('#board').classList.add('open'); uiSet('board', 1); }
+function closeBoard() { $('#board').classList.remove('open'); uiSet('board', 0); }
 function confirmExtra(n) {
   const t = T(); const box = document.createElement('div'); box.className = 'list';
   const q = document.createElement('div'); q.className = 'row rule'; q.textContent = t.extraQ.replace('%N%', n); box.appendChild(q);
@@ -2016,11 +2042,11 @@ function openDice() {
   const roll = () => {
     let n = 0; const iv = setInterval(() => {
       const a = 1 + Math.random() * 20 | 0, b = 1 + Math.random() * 20 | 0;
-      d.innerHTML = `<small>${t.player}</small>${a}<small>${t.opponent}</small>${b}`; buzz(10);
+      d.innerHTML = `<small>${t.player}</small>${a}<small>${t.opponent}</small>${b}`; buzz(10); uiSet('dice', { a, b });
       if (++n > 12) { clearInterval(iv); buzz(80); }
     }, 70);
   };
-  btn.onclick = roll; openSheet(t.dice, box); roll();
+  btn.onclick = roll; openSheet(t.dice, box); diceOpen = true; roll();
 }
 
 /* =====================================================================
@@ -2287,8 +2313,37 @@ async function startTv() {
   };
   open();
 }
+let tvLast = null;
+const tvLabels = () => { const t = T(); $('#t-ok').textContent = t.ok; $('#t-ko').textContent = t.ko; $('#t-ref').textContent = t.ref; };
+function tvAskAudio(c) {   // l'audio del browser parte solo dopo un tasto premuto una volta: poi i suoni escono dalla TV
+  if (tvAudioOK) return;
+  const ov = $('#tvau'), b = $('#tvau-b'); b.textContent = T().tvAudio; ov.classList.add('show');
+  b.onclick = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch {} try { aud.muted = false; aud.play().catch(() => {}); } catch {} tvAudioOK = true; ov.classList.remove('show'); try { c.send({ t: 'tvau', on: true }); } catch {} };
+  setTimeout(() => b.focus(), 200);
+}
+function tvPlay(url) { if (!tvAudioOK || typeof url !== 'string' || !/^([\w./%()-]+\.(mp3|ogg|wav|m4a)|https:\/\/[^\s"'<>]+)$/i.test(url)) return; try { aud.src = url; aud.play().catch(() => {}); } catch {} }
+async function tvReg(open) {
+  if (!open) { $('#reg').classList.remove('open'); document.body.classList.remove('regopen'); return; }
+  try { await ensureLibs(true); } catch { return; }
+  const hid = store.get('tvHost', null); if (hid) showQr(hid);
+  renderRegList(); $('#reg').classList.add('open'); document.body.classList.add('regopen');
+}
+function tvUi(k, v) {
+  const t = T();
+  if (k === 'board') { if (v) openBoard(); else closeBoard(); }
+  else if (k === 'review') { if (v) openReview(String(v.f || '').slice(0, 18)); else closeReview(); }
+  else if (k === 'rules') { if (v) openRules(); else $('#rules').classList.remove('open'); }
+  else if (k === 'reg') tvReg(!!v);
+  else if (k === 'timer') { if (v && v.left > 0 && v.left < 700) { if (!timerInt || Math.abs((timerEnd - Date.now()) / 1000 - v.left) > 2) startTimer(v.left); } else stopTimer(); }
+  else if (k === 'dice') {
+    if (!v) { if (diceOpen) closeSheet(); return; }
+    let d = $('#sheet-b .dice');
+    if (!d) { const box = document.createElement('div'); d = document.createElement('div'); d.className = 'dice'; box.appendChild(d); openSheet(t.dice, box); diceOpen = true; }
+    d.innerHTML = `<small>${t.player}</small>${numOr0(v.a)}<small>${t.opponent}</small>${numOr0(v.b)}`;
+  }
+}
 function tvView(hostId) {
-  const t = T(); let conn = null, peer = null, ready = false, lastMsg = Date.now(), retryT = 0;
+  const t = T(); S.opts.audio = true; let conn = null, peer = null, ready = false, lastMsg = Date.now(), retryT = 0;
   screen('tv'); $('#tv-t').textContent = '📺 ' + t.tvT; $('#tv-qr').innerHTML = ''; $('#tv-code').textContent = ''; $('#tv-h').textContent = t.tvWait;
   const chip = m => { const c = $('#specst'); c.textContent = m || ''; c.classList.toggle('show', !!m); };
   const drop = () => { try { conn && conn.close(); } catch {} try { peer && peer.destroy(); } catch {} conn = peer = null; };
@@ -2302,12 +2357,15 @@ function tvView(hostId) {
     pr.on('disconnected', () => { try { pr.reconnect(); } catch {} });
     pr.on('open', () => {
       const c = conn = pr.connect(hostId, { reliable: true });
-      c.on('open', () => { clearTimeout(guard); ready = true; lastMsg = Date.now(); chip(''); try { c.send({ t: 'reg', tv: true, uid: 'tv', name: 'TV' }); } catch {} });
+      c.on('open', () => { clearTimeout(guard); ready = true; lastMsg = Date.now(); chip(''); try { c.send({ t: 'reg', tv: true, uid: 'tv', name: 'TV' }); if (tvAudioOK) c.send({ t: 'tvau', on: true }); } catch {} tvAskAudio(c); });
       c.on('data', d => {
         lastMsg = Date.now(); if (!d || typeof d.t !== 'string') return;
-        if (d.t === 'st') applyState(d);
+        if (d.t === 'st') { tvLast = d; applyState(d); tvLabels(); }
+        else if (d.t === 'ros' && Array.isArray(d.list)) { d.list.slice(0, 40).forEach(x => { if (x && typeof x.name === 'string') ROS[x.name] = (typeof x.photo === 'string' && x.photo.length < 150000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x.photo)) ? x.photo : ''; }); if (tvLast) applyState(tvLast); }
+        else if (d.t === 'ui') tvUi(d.k, d.v);
+        else if (d.t === 'au') tvPlay(d.url);
         else if (d.t === 'end') showEndSpec(d);
-        else if (d.t === 'vd' && $('#game').classList.contains('active') && ['done', 'fail', 'ref', 'shot'].includes(d.kind)) showVerdict(d.kind, String(d.sym).slice(0, 4), String(d.label).slice(0, 40), String(d.su || ''));
+        else if (d.t === 'vd' && $('#game').classList.contains('active') && ['done', 'fail', 'ref', 'shot'].includes(d.kind)) { showVerdict(d.kind, String(d.sym).slice(0, 4), String(d.label).slice(0, 40), String(d.su || '')); sfx(d.kind); }
       });
       c.on('close', () => { if (conn === c) retry(1500); });
       c.on('error', () => { if (conn === c) retry(1500); });

@@ -59,6 +59,8 @@ Fogli:
 - Indirizzo `…/LETSGETWASTED.html?tv` (link corto tinyurl.com/LGWgameTV). La TV mostra un QR (`LGW-TV:` + codice di 5 caratteri) e il codice.
 - Sul telefono dell'organizzatore, menu → "📺 Collega TV": si apre la fotocamera dell'app, che legge il QR (o si scrive il codice a mano) e dice alla TV a quale partita collegarsi. Così il collegamento passa sempre dallo stesso browser dell'app.
 - La TV si collega come spettatore (non è un giocatore) e mostra la stessa schermata del telefono principale, senza pulsanti. Si ricollega da sola dopo un ricaricamento (`lgw.tvHost`); per cambiare partita si apre `?tv=new`. Più TV insieme funzionano.
+- **La TV è il dispositivo principale quando è collegata (v47):** ripete in tempo reale ciò che si apre sul telefono dell'organizzatore (messaggi `ui` dal host: classifica, Rivedi azioni, regole, timer allineato, d20 con gli stessi numeri, schermata del QR con lista giocatori) in sola lettura; mostra sotto la carta una riga Fatto/Fallito/Rifiuto non toccabile; riceve foto e nomi dei giocatori (messaggio `ros`).
+- **Audio dalla TV:** la TV chiede "Premi OK per attivare l'audio" (il browser lo richiede una volta); dopo, suoni delle carte, esiti e timer escono dalla TV e il telefono dell'organizzatore tace (`tvAu()`). Finché non si preme, l'audio resta sul telefono. I video delle carte non passano alla TV.
 - Il layout è quello orizzontale del telefono: se la TV è un browser orizzontale resta sempre così, qualunque sia l'orientamento del telefono dell'organizzatore.
 
 ## Dati salvati sul telefono (`localStorage`, prefisso `lgw.`)
