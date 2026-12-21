@@ -282,6 +282,9 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 #reg { position: fixed; inset: 0; z-index: 29; display: none; flex-direction: column; gap: 10px; background: linear-gradient(160deg, #1b0c3b, #0a0418 70%);
   padding: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); }
 #reg.open { display: flex; }
+#reg { bottom: var(--kb, 0px); }   /* tastiera aperta: la schermata si ferma sopra la tastiera */
+#sheet.open { bottom: var(--kb, 0px); }
+html.kbopen #reg .regl { display: none; }   /* mentre si scrive il QR si nasconde: resta la lista e la riga sopra la tastiera */
 #reg .bhead .btitle { flex: 1 1 0; }
 .regbody { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 .regr { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; } .regr .blist { flex: 1; min-height: 0; overflow-y: auto; }
@@ -944,7 +947,7 @@ async function ensureLibs(needQr) { if (!(window.peerjs || window.Peer)) await l
 const PeerCls = () => (window.peerjs && window.peerjs.Peer) || window.Peer;
 const peerOpts = () => window.__PEER_OPTS || {};
 const onlineOk = () => window.isSecureContext && /^https?:$/.test(location.protocol);
-const VERSION = 42;
+const VERSION = 43;
 let SPEC = false;                       // true = telefono spettatore (sola consultazione)
 let curView = null, curTheme = null;    // ultimo contenuto della carta e tema (per inviarli agli spettatori)
 let regPeer = null; const regUid = new Map();   // uid -> nome
@@ -957,7 +960,7 @@ function renderRegList() {
 function openPlayerEdit(p) {   // organizzatore: cambia nome e foto di un giocatore, anche a partita iniziata
   const t = T(), box = document.createElement('div'); box.className = 'list'; box.style.alignItems = 'center';
   let newPhoto = '';
-  const ph = document.createElement('button'); ph.className = 'btn camb'; ph.style.cssText = 'width:130px;height:130px;border-radius:50%;font-size:40px;background:rgba(255,255,255,.12) center/cover no-repeat';
+  const ph = document.createElement('button'); ph.className = 'btn camb'; ph.style.cssText = 'width:130px;height:130px;border-radius:50%;font-size:40px;padding:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.12) center/cover no-repeat';
   if (p.photo) ph.style.backgroundImage = `url(${p.photo})`; else ph.textContent = '📷';
   const file = document.createElement('input'); file.type = 'file'; file.accept = 'image/*'; file.setAttribute('capture', 'user'); file.hidden = true; box.appendChild(file);
   ph.onclick = () => { file.value = ''; file.click(); };
@@ -995,6 +998,20 @@ async function openReg() {
   try { await ensureLibs(true); } catch { $('#reg-st').textContent = t.libErr; return; }
   startHost();
 }
+/* tastiera del telefono: i campi di testo restano visibili sopra la tastiera */
+(function () {
+  const vv = window.visualViewport;
+  const fit = () => {
+    const kb = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+    document.documentElement.style.setProperty('--kb', (kb > 80 ? kb : 0) + 'px'); document.documentElement.classList.toggle('kbopen', kb > 80);
+  };
+  if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
+  document.addEventListener('focusin', e => {
+    const el = e.target; if (!el || !/^(INPUT|TEXTAREA)$/.test(el.tagName) || el.type === 'file') return;
+    [250, 600].forEach(ms => setTimeout(() => { fit(); try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch {} }, ms));
+  });
+  document.addEventListener('focusout', () => setTimeout(fit, 150));
+})();
 let regPhoto = '';
 $('#reg-pcam').onclick = () => { $('#reg-cam').value = ''; $('#reg-cam').click(); };
 $('#reg-cam').onchange = async e => { const f = e.target.files && e.target.files[0]; if (!f) return; try { regPhoto = await photoFromFile(f); const b = $('#reg-pcam'); b.style.backgroundImage = `url(${regPhoto})`; b.textContent = ''; } catch { toast(T().photoErr, 2000); } };
@@ -1211,7 +1228,7 @@ function openProfile() {   // ospite: nome e foto nella stessa schermata
   const t = T(), box = document.createElement('div'); box.className = 'list'; box.style.alignItems = 'center';
   let newPhoto = '';
   const g = store.get('guest', null), cur = (g && g.photo) || '';
-  const ph = document.createElement('button'); ph.className = 'btn camb'; ph.style.cssText = 'width:130px;height:130px;border-radius:50%;font-size:40px;background:rgba(255,255,255,.12) center/cover no-repeat';
+  const ph = document.createElement('button'); ph.className = 'btn camb'; ph.style.cssText = 'width:130px;height:130px;border-radius:50%;font-size:40px;padding:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.12) center/cover no-repeat';
   if (cur) ph.style.backgroundImage = `url(${cur})`; else ph.textContent = '📷';
   ph.onclick = () => guestApi && guestApi.pick(src => { newPhoto = src; ph.style.backgroundImage = `url(${src})`; ph.textContent = ''; });
   const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 18; inp.placeholder = t.renameT; inp.value = guestApi ? guestApi.name() : ''; inp.autocomplete = 'off';
