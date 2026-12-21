@@ -288,7 +288,17 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .regl { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 #reg-qr svg { display: block; width: min(78vmin, 440px); height: auto; border-radius: 14px; }
 .reghint { font-weight: 700; font-size: clamp(13px, 2.8vmin, 20px); opacity: .85; text-align: center; max-width: 60ch; }
-.regst { font-weight: 800; color: var(--gold); text-align: center; min-height: 1.2em; }
+.regst { font-weight: 800; color: var(--gold); text-align: center; } .regst:empty { display: none; }
+@media (orientation: landscape) and (max-height: 520px) {   /* telefono in orizzontale: colonna del QR compatta e scorrevole */
+  #reg { gap: 6px; }
+  #reg .bhead { flex: none; }
+  .regbody { align-items: stretch !important; gap: 14px !important; }
+  .regl { flex: 1 1 0; min-width: 0; min-height: 0; overflow-y: auto; justify-content: flex-start; gap: 6px; padding-bottom: 6px; }
+  #reg-qr svg { width: min(40vh, 34vw) !important; }
+  .reghint { font-size: 12px; }
+  .regl .btn { padding: 8px 14px; min-height: 0; font-size: 15px; }
+  #reg-go.big { font-size: 17px; padding: 10px 14px; }
+}
 @media (orientation: landscape) { .regbody { flex-direction: row; align-items: center; gap: 18px; } .regl { flex: 1; } #reg-qr svg { width: min(58vh, 40vw); } #reg .regr { height: 100%; } }
 .ver { text-align: center; font-size: 12px; font-weight: 700; letter-spacing: .06em; opacity: .6; padding: 0 0 10px; }
 #qrtop { display: none; }
@@ -936,7 +946,7 @@ async function ensureLibs(needQr) { if (!(window.peerjs || window.Peer)) await l
 const PeerCls = () => (window.peerjs && window.peerjs.Peer) || window.Peer;
 const peerOpts = () => window.__PEER_OPTS || {};
 const onlineOk = () => window.isSecureContext && /^https?:$/.test(location.protocol);
-const VERSION = 40;
+const VERSION = 41;
 let SPEC = false;                       // true = telefono spettatore (sola consultazione)
 let curView = null, curTheme = null;    // ultimo contenuto della carta e tema (per inviarli agli spettatori)
 let regPeer = null; const regUid = new Map();   // uid -> nome
@@ -1006,6 +1016,7 @@ function regAdd() {   // aggiunta a mano dalla schermata del QR, anche a partita
   renderRegList(); if (!started) renderSetup(); inp.focus();
 }
 $('#reg-addb').onclick = regAdd; $('#reg-name').onkeydown = e => { if (e.key === 'Enter') regAdd(); };
+$('#reg').addEventListener('click', e => { if (!e.target.closest('button,input,.row,#reg-qr,#reg-add')) enterFs(); });   // tocco sullo sfondo: tutta l'app a schermo intero
 $('#reg-go').onclick = () => {
   if (S.players.length < 2) return;
   S.wait = false; S.players.forEach(p => { if (!S.scores[p.name]) S.scores[p.name] = { done: 0, fails: 0, refusals: 0, sips: 0 }; });
@@ -1016,7 +1027,7 @@ function joinLink() { return location.origin + location.pathname + '?join=' + re
 function showQr(id) {
   const t = T(); const qr = window.qrcode(0, 'M'); qr.addData(location.origin + location.pathname + '?join=' + id); qr.make();
   const svg = qr.createSvgTag({ cellSize: 8, margin: 3, scalable: true });
-  $('#reg-qr').innerHTML = svg; $('#sideqr').innerHTML = svg; $('#reg-st').textContent = t.regReady;
+  $('#reg-qr').innerHTML = svg; $('#sideqr').innerHTML = svg; $('#reg-st').textContent = '';
   document.documentElement.dataset.qr = '1';
 }
 function hostCode() { let id = store.get('hostId', null); if (!id) { id = 'lgw-' + Math.random().toString(36).slice(2, 10); store.set('hostId', id); } return id; }   // codice stabile: il link resta valido anche dopo un ricaricamento
