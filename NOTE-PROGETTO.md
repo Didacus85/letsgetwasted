@@ -75,4 +75,4 @@ Fogli:
 - Blocco dello schermo del telefono principale (rimandato).
 - Eventuale server PeerJS proprio se il servizio gratuito dà problemi.
 - Eventuale repository nuovo e pulito per la pubblicazione (se ne è parlato; l'utente non vuole che glielo si richieda).
-- Scrivere `tinyurl.com/LGWgameTV` nella schermata "Collega TV" e sulla TV (proposto, in attesa del "via").
+- Link corti (v46): invito `https://tinyurl.com/LGWgame#CODICE` (il codice dopo il `#`, letto come `?join=`; il QR resta con il link completo) e TV `tinyurl.com/LGWgameTV` (scritto nel menu Collega TV e sotto il QR sulla TV).
