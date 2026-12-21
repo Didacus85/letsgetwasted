@@ -297,7 +297,6 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
   #reg-qr svg { width: min(40vh, 34vw) !important; }
   .reghint { font-size: 12px; }
   .regl .btn { padding: 8px 14px; min-height: 0; font-size: 15px; }
-  #reg-go.big { font-size: 17px; padding: 10px 14px; }
 }
 @media (orientation: landscape) { .regbody { flex-direction: row; align-items: center; gap: 18px; } .regl { flex: 1; } #reg-qr svg { width: min(58vh, 40vw); } #reg .regr { height: 100%; } }
 .ver { text-align: center; font-size: 12px; font-weight: 700; letter-spacing: .06em; opacity: .6; padding: 0 0 10px; }
@@ -627,8 +626,7 @@ body.regopen #toast { top: auto; bottom: calc(24px + env(safe-area-inset-bottom)
   <div class="bhead"><div class="btitle" id="reg-t"></div><button class="bclose" id="reg-x" aria-label="close">✕</button></div>
   <div class="regbody">
     <div class="regl"><div id="reg-qr"></div><div class="reghint" id="reg-hint"></div><div class="regst" id="reg-st"></div>
-      <button class="btn primary" id="reg-share" style="justify-content:center"></button>
-      <button class="btn primary big" id="reg-go" style="justify-content:center;display:none"></button></div>
+      <button class="btn primary" id="reg-share" style="justify-content:center"></button></div>
     <div class="regr"><div class="blist" id="reg-list"></div>
       <div class="addrow" id="reg-add"><input id="reg-name" type="text" maxlength="18" autocomplete="off" autocapitalize="words"><button class="btn camb" id="reg-pcam" aria-label="photo">📷</button><button class="btn primary" id="reg-addb">＋</button><input type="file" id="reg-cam" accept="image/*" capture="user" hidden></div></div>
   </div>
@@ -946,14 +944,13 @@ async function ensureLibs(needQr) { if (!(window.peerjs || window.Peer)) await l
 const PeerCls = () => (window.peerjs && window.peerjs.Peer) || window.Peer;
 const peerOpts = () => window.__PEER_OPTS || {};
 const onlineOk = () => window.isSecureContext && /^https?:$/.test(location.protocol);
-const VERSION = 41;
+const VERSION = 42;
 let SPEC = false;                       // true = telefono spettatore (sola consultazione)
 let curView = null, curTheme = null;    // ultimo contenuto della carta e tema (per inviarli agli spettatori)
 let regPeer = null; const regUid = new Map();   // uid -> nome
 const viewers = new Set();              // connessioni degli spettatori registrati
 function renderRegList() {
   const t = T(), l = $('#reg-list'); l.innerHTML = '';
-  { const go = $('#reg-go'); if (go) { go.style.display = (started && S.wait) ? '' : 'none'; go.textContent = S.players.length < 2 ? t.regWait : t.regGo; go.disabled = S.players.length < 2; } }
   if (!S.players.length) { const e = document.createElement('div'); e.className = 'row rule'; e.textContent = t.regNone; l.appendChild(e); return; }
   S.players.forEach(p => { const r = document.createElement('div'); r.className = 'row'; r.style.cursor = 'pointer'; r.onclick = () => openPlayerEdit(p); r.innerHTML = avatarHTML(p, 'sm') + `<span class="n" style="flex:1">${esc(p.name)}</span><span style="opacity:.8;font-size:.85em">${p.uid ? '📱 ' + esc(t.regPh) : esc(t.regNoPh)}</span>`; l.appendChild(r); });
 }
@@ -1017,11 +1014,10 @@ function regAdd() {   // aggiunta a mano dalla schermata del QR, anche a partita
 }
 $('#reg-addb').onclick = regAdd; $('#reg-name').onkeydown = e => { if (e.key === 'Enter') regAdd(); };
 $('#reg').addEventListener('click', e => { if (!e.target.closest('button,input,.row,#reg-qr,#reg-add')) enterFs(); });   // tocco sullo sfondo: tutta l'app a schermo intero
-$('#reg-go').onclick = () => {
-  if (S.players.length < 2) return;
+function startFromWait() {   // primo "tieni premuto" con almeno 2 giocatori: parte la partita (regole), il successivo pesca
   S.wait = false; S.players.forEach(p => { if (!S.scores[p.name]) S.scores[p.name] = { done: 0, fails: 0, refusals: 0, sips: 0 }; });
   closeReg(); initSpot(); persist(); pushState(); setTimeout(openRules, 350);
-};
+}
 function closeReg() { $('#reg').classList.remove('open'); document.body.classList.remove('regopen'); if (!started) renderSetup(); }   // la connessione resta viva per la partita
 function joinLink() { return location.origin + location.pathname + '?join=' + regPeer.id; }
 function showQr(id) {
@@ -1495,7 +1491,10 @@ function fillNames(raw, bagKey, actor) {
 
 function draw() {
   if (busy || !started || locked) return;
-  if (S.wait || S.players.length < 2) { S.wait = true; if (onlineOk()) openReg(); else toast(T().minPlayers); return; }
+  if (S.wait || S.players.length < 2) {
+    if (S.players.length >= 2) { startFromWait(); return; }
+    S.wait = true; if (onlineOk()) openReg(); else toast(T().minPlayers); return;
+  }
   const t = T(); S.turn++;
   let card;
   const isEvent = S.turn > 2 && Math.random() < CONFIG.eventChance;
