@@ -397,6 +397,8 @@ body.regopen #toast { top: auto; bottom: calc(24px + env(safe-area-inset-bottom)
   .bhead { flex-wrap: wrap; }
   .bhead .btitle { flex: 1 1 calc(100% - 84px); }
   .bhead .btn.sm { order: 3; flex: 1 1 40%; text-align: center; justify-content: center; }
+  #review .bhead .btn.sm { flex: 1 1 27%; min-width: 0; padding: 8px 6px; font-size: 12px; line-height: 1.15; white-space: normal; }
+  #review .bhead #v-sort { flex: 1 1 40%; }
 }
 .btitle { flex: 1; min-width: 0; font: 400 clamp(22px, 6vmin, 60px)/1 'Bangers', cursive; letter-spacing: .08em; color: var(--gold); text-shadow: 3px 3px 0 #000; }
 .bclose { flex: none; width: clamp(38px, 8vmin, 64px); height: clamp(38px, 8vmin, 64px); border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.1); color: #fff; font-size: clamp(18px, 4vmin, 30px); cursor: pointer; }
@@ -1010,7 +1012,7 @@ async function ensureLibs(needQr) { if (!(window.peerjs || window.Peer)) await l
 const PeerCls = () => (window.peerjs && window.peerjs.Peer) || window.Peer;
 const peerOpts = () => window.__PEER_OPTS || {};
 const onlineOk = () => window.isSecureContext && /^https?:$/.test(location.protocol);
-const VERSION = 51;
+const VERSION = 52;
 let SPEC = false;                       // true = telefono spettatore (sola consultazione)
 let curView = null, curTheme = null;    // ultimo contenuto della carta e tema (per inviarli agli spettatori)
 let regPeer = null; const regUid = new Map();   // uid -> nome
@@ -1278,7 +1280,12 @@ function meAlert() {   // vibrazione + scritta per 5 secondi, poi dissolvenza
   meT = setTimeout(() => { mb.className = 'on fade'; root.classList.add('calm'); setTimeout(() => { if (mb.className === 'on fade') mb.className = ''; }, 1000); }, 5000);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && pendMe && SPEC && document.documentElement.classList.contains('me')) meAlert(); });
+let endSig = '';
 function showEndSpec(d, cached) {
+  // lo stesso messaggio di fine può arrivare più volte (il telefono lo rinvia): se è identico e la schermata è già aperta non si ridisegna, così azioni espanse e scorrimento restano e i coriandoli non ripartono
+  const sig = [d.gid, d.count, d.dur, (d.log || []).length, JSON.stringify(d.scores || {})].join('|');
+  if (sig === endSig && $('#end').classList.contains('active')) return;
+  endSig = sig;
   S.lang = d.lang === 'en' ? 'en' : 'it'; const t = T();
   const sc = {}; Object.entries(d.scores || {}).slice(0, 40).forEach(([n, x]) => { sc[String(n).slice(0, 18)] = { done: numOr0(x.done), fails: numOr0(x.fails), refusals: numOr0(x.refusals), sips: numOr0(x.sips) }; });
   S.scores = sc; S.players = (d.players || []).slice(0, 40).map(n => ({ name: String(n).slice(0, 18), row: [], photo: ROS[n] || '' })); S.count = numOr0(d.count);
