@@ -284,7 +284,10 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 #reg.open { display: flex; }
 #reg { bottom: var(--kb, 0px); }   /* tastiera aperta: la schermata si ferma sopra la tastiera */
 #sheet.open { bottom: var(--kb, 0px); }
-html.kbopen #reg .regl { display: none; }   /* mentre si scrive il QR si nasconde: resta la lista e la riga sopra la tastiera */
+html.kbopen #reg .regl { display: none; }
+html.kbopen #reg .regr { justify-content: flex-start; }
+html.kbopen #reg .regr .blist { flex: 0 1 auto; max-height: 55%; }   /* la riga di aggiunta sale subito sotto la lista, lontana dalla barra di Chrome sopra la tastiera */
+html.kbopen #sheet.open { bottom: calc(var(--kb, 0px) + 72px); }   /* mentre si scrive il QR si nasconde: resta la lista e la riga sopra la tastiera */
 #reg .bhead .btitle { flex: 1 1 0; }
 .regbody { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 .regr { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; } .regr .blist { flex: 1; min-height: 0; overflow-y: auto; }
@@ -947,7 +950,7 @@ async function ensureLibs(needQr) { if (!(window.peerjs || window.Peer)) await l
 const PeerCls = () => (window.peerjs && window.peerjs.Peer) || window.Peer;
 const peerOpts = () => window.__PEER_OPTS || {};
 const onlineOk = () => window.isSecureContext && /^https?:$/.test(location.protocol);
-const VERSION = 43;
+const VERSION = 44;
 let SPEC = false;                       // true = telefono spettatore (sola consultazione)
 let curView = null, curTheme = null;    // ultimo contenuto della carta e tema (per inviarli agli spettatori)
 let regPeer = null; const regUid = new Map();   // uid -> nome
