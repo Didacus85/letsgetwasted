@@ -321,7 +321,7 @@ html[data-qr] #qrtop { display: inline-block; }
 .sideqr { display: none; background: #fff; border: 0; border-radius: 10px; padding: 5px; cursor: pointer; margin: 0 0 10px; }
 .sideqr svg { display: block; width: 100%; height: auto; }
 @media (orientation: landscape) { html[data-qr] .sideqr { display: block; width: min(72%, 9vh); margin-bottom: 6px; } html[data-qr] #qrtop { display: none; } }
-html[data-spec] #qrtop, html[data-spec] .sideqr, html[data-spec] #v-share { display: none !important; }
+html[data-spec] #qrtop, html[data-spec] .sideqr { display: none !important; } html[data-spec]:not([data-tv]) #v-share { display: none !important; }
 #meframe { position: fixed; inset: 0; z-index: 27; pointer-events: none; display: none; border: 8px solid var(--gold); border-radius: 18px; animation: meblink 1s ease-in-out infinite; box-shadow: inset 0 0 40px rgba(255,225,77,.55); }
 #mebanner { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 27; pointer-events: none; display: none; padding: 4px 12px; border-radius: 99px; background: var(--gold); color: #1a0d33; font: 400 clamp(20px, 7vw, 40px) 'Bangers', cursive; letter-spacing: .04em; white-space: nowrap; animation: mepulse 1s ease-in-out infinite; box-shadow: 0 0 26px rgba(255,225,77,.8); }
 html.me #meframe { display: block; }
@@ -487,9 +487,14 @@ html[data-tv] #tvact .btn { flex: 1; max-width: 30vw; font-size: clamp(18px, 4.2
 html[data-tv] #game.active { grid-template-columns: minmax(0, 25%) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top top" "spot stage" "spot act"; }
 html[data-tv] #tmr:not([style*="display: none"]) { display: block !important; }
 html[data-tv] #board, html[data-tv] #review, html[data-tv] #rules, html[data-tv] #sheet, html[data-tv] #reg { pointer-events: none; }
-html[data-tv] #r-ok, html[data-tv] #reg-share, html[data-tv] #reg-add, html[data-tv] #reg-x, html[data-tv] #v-sort, html[data-tv] #menubtn { display: none !important; }
+html[data-tv] #r-ok, html[data-tv] #reg-share, html[data-tv] #reg-add, html[data-tv] #reg-x, html[data-tv] #menubtn { display: none !important; }
 #tvau { position: fixed; inset: 0; z-index: 9999; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.72); }
 #tvau.show { display: flex; }
+html[data-tv] #rules { align-items: center; }
+html[data-tv] #rules::before, html[data-tv] #rules::after { content: ''; flex: 1 0 0; }
+html[data-tv] #rules > .bhead, html[data-tv] #rules > .blist { width: min(1100px, 100%); margin-top: 0; }
+#tvact.has .btn:not(.sel) { opacity: .45; }
+#tvact .btn.sel { outline: 3px solid #fff; transform: scale(1.05); box-shadow: 0 0 18px rgba(255,255,255,.55); }
 #tvau .btn { width: auto; max-width: 90vw; padding: 2.5vh 4vw; font-size: clamp(28px, 5vh, 56px); }
 /* modalità TV: schermata di collegamento */
 #tv { align-items: center; justify-content: center; text-align: center; }
@@ -987,7 +992,7 @@ async function ensureLibs(needQr) { if (!(window.peerjs || window.Peer)) await l
 const PeerCls = () => (window.peerjs && window.peerjs.Peer) || window.Peer;
 const peerOpts = () => window.__PEER_OPTS || {};
 const onlineOk = () => window.isSecureContext && /^https?:$/.test(location.protocol);
-const VERSION = 48;
+const VERSION = 49;
 let SPEC = false;                       // true = telefono spettatore (sola consultazione)
 let curView = null, curTheme = null;    // ultimo contenuto della carta e tema (per inviarli agli spettatori)
 let regPeer = null; const regUid = new Map();   // uid -> nome
@@ -1122,7 +1127,8 @@ function onViewerData(conn, d) {
 }
 const tvAu = () => { for (const c of viewers) if (c.open && c.__au) return true; return false; };
 const uiNow = {}, UI_KEYS = ['board', 'review', 'rules', 'reg', 'timer', 'dice'];
-function uiSet(k, v) { if (SPEC) return; if (v) uiNow[k] = v; else delete uiNow[k]; emitViewers({ t: 'ui', k, v: v || 0 }); }   // schermate aperte sul telefono: la TV le ripete
+const uiScr = {};   // posizione di scorrimento delle liste aperte sul telefono (0..1)
+function uiSet(k, v) { if (SPEC) return; if (v && !uiNow[k]) Object.keys(uiScr).forEach(i => delete uiScr[i]); if (v) uiNow[k] = v; else delete uiNow[k]; emitViewers({ t: 'ui', k, v: v || 0 }); }   // schermate aperte sul telefono: la TV le ripete
 function uiSnap(k) { if (k === 'timer') return timerInt ? { left: Math.max(1, Math.round((timerEnd - Date.now()) / 1000)) } : 0; return uiNow[k] || 0; }
 /* stato della partita verso gli spettatori */
 const rosterKey = () => S.players.map(p => p.name + ':' + ((p.photo || '').length)).join('|');
@@ -1136,7 +1142,7 @@ function snapState() {
   const v = curView || {};
   return { t: 'st', gid: S.gameId || '', gn: gameLabel(), lang: S.lang, on: !!started, count: S.count, total: S.total, flipped: $('#card').classList.contains('flipped'),
     badge: $('#badge').textContent, parts: cardParts(), lvl: v.lvl || 1, img: v.img || '', theme: curTheme,
-    cls: ['hot', 'horror', 'elite', 'jackpot'].find(c => document.body.classList.contains(c)) || '', cardKey: S.log.length + ':' + S.turn,
+    cls: ['hot', 'horror', 'elite', 'jackpot'].find(c => document.body.classList.contains(c)) || '', cardKey: S.log.length + ':' + S.turn, res: (S.current && S.current.result && S.current.result.kind) || '',
     spot: { name: spotName, nx: $('#spot-nx').textContent, nn: spotNext }, players: S.players.map(p => p.name), scores: S.scores, log: S.log };
 }
 let lastEndMsg = null;   // fine partita: la ricevono anche gli ospiti che si ricollegano dopo
@@ -1147,7 +1153,7 @@ function sendState(conn, force) {
     const rk = rosterKey();
     if (force || conn.__rk !== rk) { conn.send({ t: 'ros', list: S.players.map(p => ({ name: p.name, photo: p.photo || '' })) }); conn.__rk = rk; }
     conn.send(snapState());
-    if (force && conn.__tv) UI_KEYS.forEach(k => conn.send({ t: 'ui', k, v: uiSnap(k) }));
+    if (force && conn.__tv) { UI_KEYS.forEach(k => conn.send({ t: 'ui', k, v: uiSnap(k) })); Object.entries(uiScr).forEach(([i, p]) => conn.send({ t: 'ui', k: 'scr', v: { i, p } })); }
   } catch {}
 }
 let pushT = 0;
@@ -1892,7 +1898,7 @@ function outcome(kind) {
     }
     $('#actions').classList.add('has');
     Object.entries(OUT_BTN).forEach(([k, id]) => $(id).classList.toggle('sel', k === kind));
-    unlockHold();
+    unlockHold(); pushState();
   };
   if ((c.cat === 'BRAINSTORM' || c.cat === 'VOTE') && kind !== 'ref') askWho(who => finish(kind === 'fail' ? { [who]: 1 } : {}, who));
   else if (kind !== 'ref' && names.length) askDrinkers(actor, names, kind === 'fail', finish);
@@ -2002,10 +2008,10 @@ function vrowEl(e, live = true) {
   return r;
 }
 let revFilter = '';
-function openReview(name) { closeSheet(); revFilter = typeof name === 'string' ? name : ''; renderReview(); $('#review').classList.add('open'); uiSet('review', { f: revFilter }); }
+function openReview(name) { closeSheet(); revFilter = typeof name === 'string' ? name : ''; renderReview(); $('#review').classList.add('open'); uiSet('review', { f: revFilter, s: S.opts.reviewSort }); }
 function closeReview() { $('#review').classList.remove('open'); revFilter = ''; uiSet('review', 0); $('#v-sort').style.display = ''; $('#v-share').style.display = ''; }
 $('#v-close').onclick = closeReview;
-$('#v-sort').onclick = () => { S.opts.reviewSort = S.opts.reviewSort === 'player' ? 'run' : 'player'; store.set('opts', S.opts); renderReview(); };
+$('#v-sort').onclick = () => { S.opts.reviewSort = S.opts.reviewSort === 'player' ? 'run' : 'player'; store.set('opts', S.opts); renderReview(); uiSet('review', { f: revFilter, s: S.opts.reviewSort }); };
 
 /* classifica statica (schermata finale) */
 function boardRows() {
@@ -2038,7 +2044,7 @@ function renderBoard() {
     r.style.cursor = 'pointer'; r.onclick = e => { if (e.target.closest('.plus')) return; openReview(n); };
   });
 }
-function openBoard() { renderBoard(); $('#board').classList.add('open'); uiSet('board', 1); }
+function openBoard() { renderBoard(); $('#board').classList.add('open'); uiSet('board', { s: S.opts.boardSort }); }
 function closeBoard() { $('#board').classList.remove('open'); uiSet('board', 0); }
 function confirmExtra(n) {
   const t = T(); const box = document.createElement('div'); box.className = 'list';
@@ -2049,7 +2055,7 @@ function confirmExtra(n) {
   box.append(yes, no); openSheet(t.extraT, box);
 }
 $('#b-close').onclick = closeBoard;
-$('#b-sort').onclick = () => { S.opts.boardSort = S.opts.boardSort === 'done' ? 'sips' : 'done'; store.set('opts', S.opts); renderBoard(); };
+$('#b-sort').onclick = () => { S.opts.boardSort = S.opts.boardSort === 'done' ? 'sips' : 'done'; store.set('opts', S.opts); renderBoard(); uiSet('board', { s: S.opts.boardSort }); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeBoard(); closeReview(); } });
 function openDice() {
   const t = T(); const box = document.createElement('div');
@@ -2331,6 +2337,11 @@ async function startTv() {
 }
 let tvLast = null;
 const tvLabels = () => { const t = T(); $('#t-ok').textContent = t.ok; $('#t-ko').textContent = t.ko; $('#t-ref').textContent = t.ref; };
+function tvRes(res) {   // esito scelto sul telefono: evidenziato anche sulla TV
+  const m = { done: '#t-ok', fail: '#t-ko', ref: '#t-ref' };
+  $('#tvact').classList.toggle('has', !!m[res]);
+  Object.entries(m).forEach(([k, id]) => $(id).classList.toggle('sel', k === res));
+}
 function tvAskAudio(c) {   // l'audio del browser parte solo dopo un tasto premuto una volta: poi i suoni escono dalla TV
   if (tvAudioOK) return;
   const ov = $('#tvau'), b = $('#tvau-b'); b.textContent = T().tvAudio; ov.classList.add('show');
@@ -2344,10 +2355,17 @@ async function tvReg(open) {
   if (tvHostMem) showQr(tvHostMem);
   renderRegList(); $('#reg').classList.add('open'); document.body.classList.add('regopen');
 }
+const SCR_MAP = { b: '#b-list', v: '#v-list', r: '#rules', g: '#reg-list' };
+Object.entries(SCR_MAP).forEach(([i, sel]) => {   // telefono: lo scorrimento delle liste lunghe passa alla TV
+  const el = $(sel); if (!el) return; let t = 0, last = 0;
+  const send = () => { t = 0; last = Date.now(); const m = el.scrollHeight - el.clientHeight; if (m <= 0) return; uiScr[i] = Math.min(1, Math.max(0, el.scrollTop / m)); if (!SPEC) emitViewers({ t: 'ui', k: 'scr', v: { i, p: uiScr[i] } }); };
+  el.addEventListener('scroll', () => { if (SPEC) return; if (Date.now() - last > 80) send(); else if (!t) t = setTimeout(send, 90); }, { passive: true });
+});
 function tvUi(k, v) {
   const t = T();
-  if (k === 'board') { if (v) openBoard(); else closeBoard(); }
-  else if (k === 'review') { if (v) openReview(String(v.f || '').slice(0, 18)); else closeReview(); }
+  if (k === 'board') { if (v) { if (v.s === 'done' || v.s === 'sips') S.opts.boardSort = v.s; openBoard(); } else closeBoard(); }
+  else if (k === 'review') { if (v) { if (v.s === 'player' || v.s === 'run') S.opts.reviewSort = v.s; openReview(String(v.f || '').slice(0, 18)); } else closeReview(); }
+  else if (k === 'scr') { const el = SCR_MAP[v && v.i] ? $(SCR_MAP[v.i]) : null, p = Number(v && v.p); if (el && p >= 0 && p <= 1) requestAnimationFrame(() => { el.scrollTop = p * Math.max(0, el.scrollHeight - el.clientHeight); }); }
   else if (k === 'rules') { if (v) openRules(); else $('#rules').classList.remove('open'); }
   else if (k === 'reg') tvReg(!!v);
   else if (k === 'timer') { if (v && v.left > 0 && v.left < 700) { if (!timerInt || Math.abs((timerEnd - Date.now()) / 1000 - v.left) > 2) startTimer(v.left); } else stopTimer(); }
@@ -2376,7 +2394,7 @@ function tvView(hostId) {
       c.on('open', () => { clearTimeout(guard); ready = true; lastMsg = Date.now(); chip(''); try { c.send({ t: 'reg', tv: true, uid: 'tv', name: 'TV' }); if (tvAudioOK) c.send({ t: 'tvau', on: true }); } catch {} tvAskAudio(c); });
       c.on('data', d => {
         lastMsg = Date.now(); if (!d || typeof d.t !== 'string') return;
-        if (d.t === 'st') { tvLast = d; applyState(d); tvLabels(); }
+        if (d.t === 'st') { tvLast = d; applyState(d); tvLabels(); tvRes(d.res); }
         else if (d.t === 'ros' && Array.isArray(d.list)) { d.list.slice(0, 40).forEach(x => { if (x && typeof x.name === 'string') ROS[x.name] = (typeof x.photo === 'string' && x.photo.length < 150000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x.photo)) ? x.photo : ''; }); if (tvLast) applyState(tvLast); }
         else if (d.t === 'ui') tvUi(d.k, d.v);
         else if (d.t === 'au') tvPlay(d.url);
