@@ -196,6 +196,16 @@ body.jackpot .badge { animation: glow 1s ease-in-out infinite alternate; }
 .award b { display: block; font: 400 22px 'Bangers', cursive; letter-spacing: .06em; color: var(--gold); }
 .award span { font-weight: 700; }
 
+html[data-tv] #end { overflow: hidden; padding: 3vh 3vw; align-items: stretch; }
+html[data-tv] #end .wrap { width: 100%; height: 100%; display: grid; grid-template-columns: 26% minmax(0,1fr) minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); grid-template-areas: "h aw bd" "sm aw bd"; gap: 2.5vh 2vw; align-content: stretch; }
+html[data-tv] #end h1 { grid-area: h; font-size: clamp(54px, 12vh, 150px); align-self: end; }
+html[data-tv] #end #e-sum { grid-area: sm; align-self: start; }
+html[data-tv] #end #e-awards { grid-area: aw; overflow: hidden; min-height: 0; justify-content: flex-start; }
+html[data-tv] #end .panel { grid-area: bd; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+html[data-tv] #end #e-list { flex: 1; min-height: 0; overflow: hidden; }
+html[data-tv] #end .wrap > .btn { display: none !important; }
+html[data-tv] #end { pointer-events: none; }
+
 /* ---------- avatar & giocatori ---------- */
 .av { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; overflow: hidden; width: 48px; height: 48px; flex: none;
   font: 400 26px/1 'Bangers', cursive; color: #fff; border: 3px solid rgba(255,255,255,.75); box-shadow: 0 4px 14px rgba(0,0,0,.45); }
@@ -480,6 +490,7 @@ html[data-tv] #board, html[data-tv] #review, html[data-tv] #rules, html[data-tv]
 html[data-tv] #r-ok, html[data-tv] #reg-share, html[data-tv] #reg-add, html[data-tv] #reg-x, html[data-tv] #v-sort, html[data-tv] #menubtn { display: none !important; }
 #tvau { position: fixed; inset: 0; z-index: 9999; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.72); }
 #tvau.show { display: flex; }
+#tvau .btn { width: auto; max-width: 90vw; padding: 2.5vh 4vw; font-size: clamp(28px, 5vh, 56px); }
 /* modalità TV: schermata di collegamento */
 #tv { align-items: center; justify-content: center; text-align: center; }
 .tvbox { display: flex; flex-direction: column; align-items: center; gap: 2vmin; padding: 3vmin; }
@@ -976,7 +987,7 @@ async function ensureLibs(needQr) { if (!(window.peerjs || window.Peer)) await l
 const PeerCls = () => (window.peerjs && window.peerjs.Peer) || window.Peer;
 const peerOpts = () => window.__PEER_OPTS || {};
 const onlineOk = () => window.isSecureContext && /^https?:$/.test(location.protocol);
-const VERSION = 47;
+const VERSION = 48;
 let SPEC = false;                       // true = telefono spettatore (sola consultazione)
 let curView = null, curTheme = null;    // ultimo contenuto della carta e tema (per inviarli agli spettatori)
 let regPeer = null; const regUid = new Map();   // uid -> nome
@@ -1260,6 +1271,11 @@ function showEndSpec(d, cached) {
   const list = $('#e-list'); list.innerHTML = ''; boardRows().forEach(r => list.appendChild(r));
   $('#e-share').onclick = () => openShare(() => [boardTextOf(sortedScores('dfr'), t.shareHead), awardsText(awards)].filter(Boolean).join('\n\n'));
   screen('end'); if (!cached) confettiBurst(160);
+  if (isTv()) tvFitEnd();
+}
+function tvFitEnd() {   // sulla TV niente scroll: si riduce la scala finché premi e classifica stanno nello schermo
+  const fit = el => { if (!el) return; el.style.zoom = 1; let z = 1; while (el.scrollHeight > el.clientHeight + 1 && z > .25) { z -= .04; el.style.zoom = z.toFixed(2); } };
+  requestAnimationFrame(() => { fit($('#e-awards')); fit($('#e-list')); });
 }
 function openProfile() {   // ospite: nome e foto nella stessa schermata
   const t = T(), box = document.createElement('div'); box.className = 'list'; box.style.alignItems = 'center';
@@ -2285,12 +2301,12 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 const TV_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const tvNewCode = () => Array.from({ length: 5 }, () => TV_ALPHA[Math.floor(Math.random() * TV_ALPHA.length)]).join('');
 const tvParse = txt => { const m = /LGW-TV:([A-Z0-9]{5})/i.exec(String(txt || '')) || /^\s*([A-Z0-9]{5})\s*$/i.exec(String(txt || '')); return m ? m[1].toUpperCase() : ''; };
+let tvHostMem = null;   // solo in memoria: sparisce con la pagina
 async function startTv() {
   SPEC = true; document.documentElement.dataset.spec = '1'; document.documentElement.dataset.tv = '1';
   const t = T(); document.documentElement.lang = S.lang;
-  if (new URLSearchParams(location.search).get('tv') === 'new') store.del('tvHost');
-  const saved = store.get('tvHost', null);
-  if (saved) { tvView(saved); return; }
+  store.del('tvHost');   // mai ricordare il collegamento: chiuso il browser serve di nuovo il QR dal telefono dell'organizzatore
+  if (tvHostMem) { tvView(tvHostMem); return; }
   screen('tv'); $('#tv-t').textContent = '📺 ' + t.tvT; $('#tv-h').textContent = t.tvHint + '\n' + SHORT_TV;
   try { await ensureLibs(true); } catch { $('#tv-h').textContent = t.libErr; setTimeout(startTv, 4000); return; }
   let peer = null, code = '';
@@ -2306,7 +2322,7 @@ async function startTv() {
       c.on('data', d => {
         if (!d || d.t !== 'tvhost' || typeof d.host !== 'string' || !/^[\w-]{6,80}$/.test(d.host)) return;
         try { c.send({ t: 'tvok' }); } catch {}
-        store.set('tvHost', d.host);
+        tvHostMem = d.host;
         setTimeout(() => { try { pr.destroy(); } catch {} peer = null; tvView(d.host); }, 700);
       });
     });
@@ -2325,7 +2341,7 @@ function tvPlay(url) { if (!tvAudioOK || typeof url !== 'string' || !/^([\w./%()
 async function tvReg(open) {
   if (!open) { $('#reg').classList.remove('open'); document.body.classList.remove('regopen'); return; }
   try { await ensureLibs(true); } catch { return; }
-  const hid = store.get('tvHost', null); if (hid) showQr(hid);
+  if (tvHostMem) showQr(tvHostMem);
   renderRegList(); $('#reg').classList.add('open'); document.body.classList.add('regopen');
 }
 function tvUi(k, v) {
