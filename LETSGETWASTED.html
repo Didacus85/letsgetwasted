@@ -620,7 +620,7 @@ body.regopen #toast { top: auto; bottom: calc(24px + env(safe-area-inset-bottom)
       <button class="btn primary" id="reg-share" style="justify-content:center"></button>
       <button class="btn primary big" id="reg-go" style="justify-content:center;display:none"></button></div>
     <div class="regr"><div class="blist" id="reg-list"></div>
-      <div class="addrow" id="reg-add"><input id="reg-name" type="text" maxlength="18" autocomplete="off" autocapitalize="words"><button class="btn camb" id="reg-pcam" aria-label="photo">📷</button><button class="btn primary" id="reg-addb">＋</button><input type="file" id="reg-cam" accept="image/*" hidden></div></div>
+      <div class="addrow" id="reg-add"><input id="reg-name" type="text" maxlength="18" autocomplete="off" autocapitalize="words"><button class="btn camb" id="reg-pcam" aria-label="photo">📷</button><button class="btn primary" id="reg-addb">＋</button><input type="file" id="reg-cam" accept="image/*" capture="user" hidden></div></div>
   </div>
 </div>
 <div id="hist">
@@ -936,7 +936,7 @@ async function ensureLibs(needQr) { if (!(window.peerjs || window.Peer)) await l
 const PeerCls = () => (window.peerjs && window.peerjs.Peer) || window.Peer;
 const peerOpts = () => window.__PEER_OPTS || {};
 const onlineOk = () => window.isSecureContext && /^https?:$/.test(location.protocol);
-const VERSION = 39;
+const VERSION = 40;
 let SPEC = false;                       // true = telefono spettatore (sola consultazione)
 let curView = null, curTheme = null;    // ultimo contenuto della carta e tema (per inviarli agli spettatori)
 let regPeer = null; const regUid = new Map();   // uid -> nome
@@ -952,7 +952,7 @@ function openPlayerEdit(p) {   // organizzatore: cambia nome e foto di un giocat
   let newPhoto = '';
   const ph = document.createElement('button'); ph.className = 'btn camb'; ph.style.cssText = 'width:130px;height:130px;border-radius:50%;font-size:40px;background:rgba(255,255,255,.12) center/cover no-repeat';
   if (p.photo) ph.style.backgroundImage = `url(${p.photo})`; else ph.textContent = '📷';
-  const file = document.createElement('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true; box.appendChild(file);
+  const file = document.createElement('input'); file.type = 'file'; file.accept = 'image/*'; file.setAttribute('capture', 'user'); file.hidden = true; box.appendChild(file);
   ph.onclick = () => { file.value = ''; file.click(); };
   file.onchange = async () => { const f = file.files && file.files[0]; if (!f) return; try { newPhoto = await photoFromFile(f); ph.style.backgroundImage = `url(${newPhoto})`; ph.textContent = ''; } catch { toast(T().photoErr, 2000); } };
   const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 18; inp.value = p.name; inp.autocomplete = 'off';
